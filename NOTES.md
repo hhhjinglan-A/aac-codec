@@ -133,6 +133,28 @@ castanets 在 128/160 kb/s 有 1 个样本削波（原始峰值 −0.33 dBFS，�
 
 ---
 
+## scripts/add_visqol.py 和 scripts/compare_pams.py — 加入 ViSQOL，比较两个 PAM
+
+`add_visqol.py` 把 MATLAB 算出的 `results/visqol.csv` 合并进 `results.csv` 和 `results.md`（多一列 ViSQOL），然后调用 `compare_pams.py` 和 `plot_rate_quality.py`。
+合并前先检查：两个表的文件一一对应、每个分数都在 1–5 之间、`visqol.csv` 比所有解码 WAV 都新（防止用到旧结果）。
+`compare_pams.py` 计算“改进版 − 基础版”的各项差值；ViSQOL 差距小于 0.1 标为“差别很小，可能不明显”；并用代码按 `hypothesis.md` 里事先写好的规则逐条判断。
+它还从 `.bin` 的分配码里统计比特去了哪个频段，并按频段算 LSD、按安静/响亮两半算分段 SNR，用来解释 SNR 和 ViSQOL 为什么不一致。
+这些脚本只读结果，只调用 PAM 读出 SMR，不修改 PAM；`run_all.py` 现在把冻结 commit 和 ffmpeg 版本写进 `results/run_info.json`。
+
+---
+
+## ViSQOL 结果和结论（2026-11-15，PAM 冻结之后）
+
+结论：改进版 PAM **没有**让编解码器变好；按 ViSQOL，低码率（32–64 kb/s）变差，96–160 kb/s 基本一样。`hypothesis.md` 里的三条规则（第 2、3、4 点）都不成立；第 4 点很接近（castanets 6 个码率里 5 个差别 < 0.1，只有 48 kb/s 是 −0.193）。
+- speech：32 kb/s 变差（−0.144），其余码率差别很小（< 0.1）。SNR 在每个码率都高约 1 dB，所以 32 kb/s 是“方向相反”。
+- harpsichord：32/48/64 kb/s 都变差（−0.111 / −0.320 / −0.143），96 kb/s 以上没有变化。SNR 几乎不变，分段 SNR 和 LSD 与 ViSQOL 一致（都变差）。
+- castanets（留出素材）：48 kb/s 变差（−0.193），其余差别很小。
+原因（有数据支持，但没有经过听音测试）：总比特数相同，改进版只是把比特往低频挪（speech 挪到 0–2 kHz，另外两段挪到 2–5 kHz），代价是 10–16 kHz 的比特变少、频带变窄（harpsichord 48 kb/s：11.2 → 9.0 kHz），那里的 LSD 变差 1.8–2.5 dB；harpsichord 的安静段落也明显变差（分段 SNR −3.8 到 −4.4 dB）。
+SNR 按能量加权，而 89–91% 的能量在 2 kHz 以下，所以看不到高频和安静部分的损失；ViSQOL 比较的是时频图案，LSD 对每个频率一视同仁，所以它们俩一致。详见 `results/conclusion.md` 和 `results/pam_comparison.md`。
+
+---
+
 ## 待完成
 
-- 在 MATLAB 里运行 `scripts/visqol_eval.m`，再运行 `scripts/plot_rate_quality.py`，用 ViSQOL 检验 `results/hypothesis.md` 里的假设。
+- 用短的听音测试（例如 ABX）确认 ViSQOL 判断明显变差的几个点：speech 32 kb/s、harpsichord 48 kb/s、castanets 48 kb/s。
+- 如果以后再改 PAM，那是看过 castanets 结果之后的修改，需要在报告里写明，并且最好换一段新的留出素材。

@@ -116,11 +116,26 @@ After `run_all.py`, open MATLAB (needs Audio Toolbox) and run:
 run('scripts/visqol_eval.m')
 ```
 
-It writes `results/visqol.csv`. Then this adds a ViSQOL panel to the plots:
+It writes `results/visqol.csv`. Then run:
 
 ```bash
-.venv/bin/python scripts/plot_rate_quality.py
+.venv/bin/python scripts/add_visqol.py
 ```
+
+This checks that the scores belong to the current outputs, adds a ViSQOL column
+to `results/results.csv` and `results/results.md`, adds a ViSQOL panel to the plots,
+and runs `scripts/compare_pams.py`. That script writes `results/pam_comparison.md`
+(improved minus baseline, the hypothesis rules checked by code, and where the bits went)
+and `figures/pam_difference.png`.
+
+### Result
+
+The improved PAM did **not** make the codec better. By ViSQOL it is worse at
+32 - 64 kb/s (most at 48 kb/s for harpsichord: -0.32 MOS) and about the same at
+96 - 160 kb/s. None of the three rules in `results/hypothesis.md` is met.
+SNR does not show this: the improved PAM moves bits to the low bands, which hold
+most of the energy, and takes them from the 10 - 16 kHz bands. The full story is in
+`results/conclusion.md`.
 
 ### Held-out file
 
@@ -154,4 +169,5 @@ The hypothesis was written before the comparison: `results/hypothesis.md`.
 - [x] Bitstream, encoder and decoder
 - [x] Tests and first plots
 - [x] Compare the two PAMs: SNR, segmental SNR, spectral distance, anchors
-- [ ] ViSQOL scores (run `scripts/visqol_eval.m` in MATLAB)
+- [x] ViSQOL scores and the conclusion (`results/conclusion.md`)
+- [ ] Short listening test (ABX) for the clearest ViSQOL differences

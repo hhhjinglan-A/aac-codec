@@ -1,6 +1,7 @@
 """Tests for scripts/metrics.py."""
 
 import numpy as np
+import pytest
 
 import metrics
 
@@ -51,3 +52,23 @@ def test_align_negative_delay():
     assert lag == -100
     assert padded == 0 and len(out) == len(X)
     assert np.allclose(out[100:], X[100:])
+
+
+def test_lsd_band_option():
+    noisy = X + 0.01 * RNG.normal(size=X.size)
+    full = metrics.log_spectral_distance_db(X, noisy)
+    assert metrics.log_spectral_distance_db(X, noisy, band_hz=(0, 24001)) == pytest.approx(full)
+    assert metrics.log_spectral_distance_db(X, X, band_hz=(10000, 16000)) == 0.0
+    # Remove everything above 8 kHz: only the high region gets worse.
+    spec = np.fft.rfft(X)
+    spec[np.fft.rfftfreq(X.size, 1 / 48000) >= 8000] = 0
+    low = np.fft.irfft(spec, n=X.size)
+    assert metrics.log_spectral_distance_db(X, low, band_hz=(0, 7000)) < 1.0
+    assert metrics.log_spectral_distance_db(X, low, band_hz=(10000, 16000)) > 20.0
+
+
+def test_segment_snrs_match_segmental_snr():
+    noisy = X + 0.03 * RNG.normal(size=X.size)
+    snrs, rms = metrics.segment_snrs_db(X, noisy)
+    assert snrs.shape == rms.shape == (X.size // metrics.SEG_LEN,)
+    assert np.mean(snrs) == pytest.approx(metrics.segmental_snr_db(X, noisy))

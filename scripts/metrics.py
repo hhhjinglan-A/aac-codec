@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from codec import mdct  # noqa: E402
 from codec.bands import BAND_HI_HZ, band_sum  # noqa: E402
-from codec.constants import NUM_COEFFS  # noqa: E402
+from codec.constants import FRAME_LEN, FS, NUM_COEFFS  # noqa: E402
 from codec.pam_baseline import HANN, SPL_OFFSET_DB  # noqa: E402
 
 # Segmental SNR: 1024-sample segments (21.3 ms), each SNR limited to
@@ -30,6 +30,7 @@ SILENCE_RMS = 1e-4            # -80 dBFS: quieter segments/frames are "silent"
 LSD_FLOOR_DB = SPL_OFFSET_DB + 10 * np.log10(np.sum(HANN ** 2) * (1 / 32768) ** 2 / 12)
 
 MAX_LAG = 4096                # search range for the delay, in samples
+FFT_FREQS_HZ = np.arange(NUM_COEFFS) * FS / FRAME_LEN    # centre of each LSD bin
 
 
 def snr_db(ref, test):
@@ -37,15 +38,24 @@ def snr_db(ref, test):
     return float(10 * np.log10(np.sum(ref ** 2) / np.sum((ref - test) ** 2)))
 
 
-def segmental_snr_db(ref, test):
-    """Mean of per-segment SNR (dB), each limited to [-10, 35] dB."""
+def segment_snrs_db(ref, test):
+    """SNR of each 1024-sample segment with sound, limited to [-10, 35] dB.
+
+    Returns (snr_db, ref_rms), both shape (segments with sound,).
+    """
     n = len(ref) // SEG_LEN * SEG_LEN
     r = ref[:n].reshape(-1, SEG_LEN)
     e = (ref[:n] - test[:n]).reshape(-1, SEG_LEN)
-    sound = np.sqrt(np.mean(r ** 2, axis=1)) >= SILENCE_RMS
+    rms = np.sqrt(np.mean(r ** 2, axis=1))
+    sound = rms >= SILENCE_RMS
     sig = np.sum(r[sound] ** 2, axis=1)
     err = np.maximum(np.sum(e[sound] ** 2, axis=1), 1e-30)
-    return float(np.mean(np.clip(10 * np.log10(sig / err), SEG_MIN_DB, SEG_MAX_DB)))
+    return np.clip(10 * np.log10(sig / err), SEG_MIN_DB, SEG_MAX_DB), rms[sound]
+
+
+def segmental_snr_db(ref, test):
+    """Mean of per-segment SNR (dB), each limited to [-10, 35] dB."""
+    return float(np.mean(segment_snrs_db(ref, test)[0]))
 
 
 def _levels_db(x):
@@ -56,12 +66,19 @@ def _levels_db(x):
     return np.maximum(level, LSD_FLOOR_DB), frames
 
 
-def log_spectral_distance_db(ref, test):
-    """Mean log-spectral distance (dB) over frames with sound, 0 - 24 kHz."""
+def log_spectral_distance_db(ref, test, band_hz=None):
+    """Mean log-spectral distance (dB) over frames with sound.
+
+    band_hz = (low, high) uses only the FFT bins with low <= f < high.
+    None (default) uses all bins, 0 - 24 kHz.
+    """
     lr, frames = _levels_db(ref)
     lt, _ = _levels_db(test)
     sound = np.sqrt(np.mean(frames ** 2, axis=1)) >= SILENCE_RMS
-    return float(np.mean(np.sqrt(np.mean((lr[sound] - lt[sound]) ** 2, axis=1))))
+    bins = slice(None) if band_hz is None else \
+        (FFT_FREQS_HZ >= band_hz[0]) & (FFT_FREQS_HZ < band_hz[1])
+    diff = lr[sound][:, bins] - lt[sound][:, bins]
+    return float(np.mean(np.sqrt(np.mean(diff ** 2, axis=1))))
 
 
 def snr_below_db(ref, test, max_hz=16000):

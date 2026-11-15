@@ -10,8 +10,10 @@
    no gain (nothing is normalized). RMS level change and clipping are
    reported too.
 4. Measures: SNR, segmental SNR, log-spectral distance, SNR below 16 kHz.
-   ViSQOL is computed later in MATLAB (scripts/visqol_eval.m).
+   ViSQOL is computed later in MATLAB (scripts/visqol_eval.m), and
+   scripts/add_visqol.py then adds it to the tables and plots.
 5. Tables: results/results.csv and results/results.md.
+   results/run_info.json keeps the PAM freeze commit and the ffmpeg version.
 6. Plots: figures/rate_quality_<file>.png (scripts/plot_rate_quality.py).
 
 File names in out/:
@@ -26,6 +28,7 @@ Run:
 """
 
 import csv
+import json
 import os
 import subprocess
 import sys
@@ -57,6 +60,9 @@ PAM_FILES = ["src/codec/pam_baseline.py", "src/codec/pam_improved.py"]
 AUDIO_IN = ROOT / "audio_in"
 OUT = ROOT / "out"
 RESULTS = ROOT / "results"
+RUN_INFO = RESULTS / "run_info.json"
+VISQOL_CSV = RESULTS / "visqol.csv"
+VISQOL_COL = "visqol_mos"
 FFMPEG = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
 
 
@@ -184,14 +190,63 @@ LABEL = {"baseline": "Mine: baseline PAM", "improved": "Mine: improved PAM",
          "aac": "Anchor: ffmpeg AAC", "opus": "Anchor: libopus"}
 
 
+INT_COLS = {"target_kbps", "file_bytes", "lag_after_align", "delay_removed",
+            "padded_samples", "full_scale_samples"}
+FLOAT_COLS = {"actual_kbps", "compression_ratio", "snr_db", "segsnr_db", "lsd_db",
+              "snr_lt16k_db", "estimated_gain_db", "level_change_db", VISQOL_COL}
+BOOL_COLS = {"length_ok", "checks_ok"}
+
+
 def write_csv(rows, path):
+    """One row per output. None is written as an empty cell."""
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
 
-def write_md(rows, path, freeze, freeze_changed, ffmpeg_version):
+def read_results(path=RESULTS / "results.csv"):
+    """Read results.csv back, with numbers as numbers and True/False as bool.
+
+    An empty cell becomes None (for example: no ViSQOL score yet).
+    """
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        for col, value in r.items():
+            if value == "":
+                r[col] = None
+            elif col in INT_COLS:
+                r[col] = int(value)
+            elif col in FLOAT_COLS:
+                r[col] = float(value)
+            elif col in BOOL_COLS:
+                r[col] = value == "True"
+    return rows
+
+
+def load_run_info():
+    """Read results/run_info.json (freeze commit, ffmpeg version), written by main()."""
+    if not RUN_INFO.exists():
+        raise SystemExit("No results/run_info.json: run scripts/run_all.py first.")
+    return json.loads(RUN_INFO.read_text())
+
+
+def write_md(rows, path, info):
+    """Write results.md. info = run_info.json (freeze commit, ffmpeg version).
+
+    A ViSQOL column is added when the rows have ViSQOL scores.
+    """
+    freeze, freeze_changed = info["pam_freeze"], info["pam_changed_after_freeze"]
+    ffmpeg_version = info["ffmpeg_version"]
+    has_visqol = any(r.get(VISQOL_COL) is not None for r in rows)
+    visqol_note = (
+        "- ViSQOL = MOS from MATLAB Audio Toolbox `visqol()` in audio mode at 48 kHz "
+        "(scale 1 - 5, higher is better), from `results/visqol.csv`. It tries to predict "
+        "what listeners hear, so it is the main measure for the PAM comparison."
+        if has_visqol else
+        "- ViSQOL: run `scripts/visqol_eval.m` in MATLAB -> `results/visqol.csv`, "
+        "then `scripts/add_visqol.py`.")
     lines = [
         "# Results: baseline PAM vs improved PAM (+ anchors)",
         "",
@@ -212,7 +267,7 @@ def write_md(rows, path, freeze, freeze_changed, ffmpeg_version):
         "normalized). Level = RMS change in dB, for information only: it is negative at low "
         "rates because the codec sets coefficients to zero, which is not a gain. "
         "Clip = samples at 16-bit full scale in the output (clipping is reported, not hidden).",
-        "- ViSQOL: run `scripts/visqol_eval.m` in MATLAB -> `results/visqol.csv`.",
+        visqol_note,
         f"- PAM frozen at commit `{freeze}` (git tag `pam-freeze`) before castanets was run."
         + (" **The PAM changed after the tag.**" if freeze_changed else ""),
         "",
@@ -221,16 +276,18 @@ def write_md(rows, path, freeze, freeze_changed, ffmpeg_version):
         title = f"## {source}" + (" (held-out test file)" if source == HELD_OUT else "")
         lines += [title, "",
                   "| Codec | Target | Actual (kb/s) | Bytes | Ratio | SNR (dB) | segSNR (dB) "
-                  "| LSD (dB) | SNR < 16 kHz (dB) | Gain (dB) | Level (dB) | Delay removed "
-                  "| Clip | Checks |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+                  "| LSD (dB) | SNR < 16 kHz (dB) " + ("| ViSQOL (MOS) " if has_visqol else "")
+                  + "| Gain (dB) | Level (dB) | Delay removed | Clip | Checks |",
+                  "|---" * (15 if has_visqol else 14) + "|"]
         for r in sorted((r for r in rows if r["source"] == source),
                         key=lambda r: (MODEL_ORDER[r["model"]], r["target_kbps"])):
             lines.append(
                 f"| {LABEL[r['model']]} | {r['target_kbps']} | {r['actual_kbps']:.2f} "
                 f"| {r['file_bytes']} | {r['compression_ratio']:.2f} | {r['snr_db']:.2f} "
                 f"| {r['segsnr_db']:.2f} | {r['lsd_db']:.2f} | {r['snr_lt16k_db']:.2f} "
-                f"| {r['estimated_gain_db']:+.2f} | {r['level_change_db']:+.2f} "
+                + (f"| {r[VISQOL_COL]:.3f} " if has_visqol and r.get(VISQOL_COL) is not None
+                   else "| - " if has_visqol else "")
+                + f"| {r['estimated_gain_db']:+.2f} | {r['level_change_db']:+.2f} "
                 f"| {r['delay_removed']} | {r['full_scale_samples']} "
                 f"| {'OK' if r['checks_ok'] else 'FAIL'} |")
         lines.append("")
@@ -255,8 +312,11 @@ def main():
     print("Checking and measuring every output ...")
     rows = [measure(job, refs[job["source"]]) for job in mine + anchors]
 
+    info = {"pam_freeze": freeze, "pam_changed_after_freeze": freeze_changed,
+            "ffmpeg_version": ffmpeg_version}
+    RUN_INFO.write_text(json.dumps(info, indent=2) + "\n")
     write_csv(rows, RESULTS / "results.csv")
-    write_md(rows, RESULTS / "results.md", freeze, freeze_changed, ffmpeg_version)
+    write_md(rows, RESULTS / "results.md", info)
 
     bad = [r for r in rows if not r["checks_ok"]]
     print(f"\n{len(rows)} outputs, {len(rows) - len(bad)} passed all checks.")
@@ -275,6 +335,9 @@ def main():
 
     run([sys.executable, str(ROOT / "scripts" / "plot_rate_quality.py")])
     print("Saved results/results.csv, results/results.md, figures/rate_quality_*.png")
+    if VISQOL_CSV.exists():
+        print("results/visqol.csv is from an older run. Run scripts/visqol_eval.m in MATLAB "
+              "again, then scripts/add_visqol.py.")
     return 1 if bad else 0
 
 

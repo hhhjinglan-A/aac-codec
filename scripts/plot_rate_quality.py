@@ -1,7 +1,7 @@
 """Draw bit-rate vs quality curves, one figure per audio file.
 
-Reads results/results.csv (from run_all.py). If results/visqol.csv exists
-(from scripts/visqol_eval.m in MATLAB), a ViSQOL panel is added.
+Reads results/results.csv (from run_all.py). If it has ViSQOL scores
+(added by scripts/add_visqol.py after the MATLAB run), a ViSQOL panel is added.
 
 Run:
     .venv/bin/python scripts/plot_rate_quality.py
@@ -30,6 +30,7 @@ STYLE = {   # model: (label, color, marker, line style)
     "aac": ("Anchor: ffmpeg AAC", "#1baf7a", "^", "--"),
     "opus": ("Anchor: libopus", "#eda100", "D", "--"),
 }
+VISQOL_PANEL = ("visqol_mos", "ViSQOL MOS, higher is better")
 PANELS = [   # column, title
     ("snr_db", "SNR (dB), higher is better"),
     ("segsnr_db", "Segmental SNR (dB), higher is better"),
@@ -38,20 +39,15 @@ PANELS = [   # column, title
 
 
 def read_rows():
+    """Rows of results.csv with numbers as float (None for an empty cell)."""
     with open(RESULTS / "results.csv") as f:
         rows = list(csv.DictReader(f))
-    visqol = {}
-    path = RESULTS / "visqol.csv"
-    if path.exists():
-        with open(path) as f:
-            visqol = {r["test_wav"]: float(r["visqol_mos"]) for r in csv.DictReader(f)
-                      if r.get("visqol_mos") not in (None, "", "NaN")}
     for r in rows:
         r["actual_kbps"] = float(r["actual_kbps"])
-        for col, _ in PANELS:
-            r[col] = float(r[col])
-        r["visqol_mos"] = visqol.get(r["test_wav"])
-    return rows, bool(visqol)
+        for col, _ in PANELS + [VISQOL_PANEL]:
+            value = r.get(col)
+            r[col] = float(value) if value not in (None, "") else None
+    return rows, any(r[VISQOL_PANEL[0]] is not None for r in rows)
 
 
 def style_axis(ax):
@@ -98,12 +94,13 @@ def plot_source(rows, source, panels):
 
 def main():
     rows, has_visqol = read_rows()
-    panels = PANELS + ([("visqol_mos", "ViSQOL MOS, higher is better")] if has_visqol else [])
+    panels = PANELS + ([VISQOL_PANEL] if has_visqol else [])
     FIGURES.mkdir(exist_ok=True)
     for source in SOURCES:
         print(f"Saved {plot_source(rows, source, panels).relative_to(ROOT)}")
     if not has_visqol:
-        print("No results/visqol.csv yet: run scripts/visqol_eval.m in MATLAB, then run this again.")
+        print("No ViSQOL in results.csv yet: run scripts/visqol_eval.m in MATLAB, "
+              "then scripts/add_visqol.py.")
 
 
 if __name__ == "__main__":

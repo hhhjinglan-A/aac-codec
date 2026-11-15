@@ -8,8 +8,9 @@
 % (ref_wav). Both are 48 kHz mono, same length, already aligned.
 % Mode "audio" is used for all files, so all scores are on the same scale
 % (audio mode needs 48 kHz). Output: results/visqol.csv
-% After that, run:  .venv/bin/python scripts/plot_rate_quality.py
-% to add a ViSQOL panel to the rate-quality plots.
+% After that, run:  .venv/bin/python scripts/add_visqol.py
+% to add ViSQOL to results.csv / results.md, compare the two PAMs
+% (results/pam_comparison.md) and redraw the rate-quality plots.
 
 here = fileparts(mfilename('fullpath'));
 root = fileparts(here);
@@ -36,4 +37,4 @@ end
 out = T(:, {'source', 'model', 'kind', 'target_kbps', 'actual_kbps', 'test_wav'});
 out.visqol_mos = mos;
 writetable(out, fullfile(root, 'results', 'visqol.csv'));
-fprintf('Saved results/visqol.csv\n');
+fprintf('Saved results/visqol.csv\nNext: .venv/bin/python scripts/add_visqol.py\n');
