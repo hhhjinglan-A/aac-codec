@@ -70,20 +70,35 @@ def test_highest_nmr_band_gets_bits_first():
 
 
 def test_reservoir_carries_unused_bits():
-    r = al.BitReservoir(64, 480000, 470, 160)
-    first = r.budget()
-    r.spend(first - 100)                 # 100 bits not used
-    assert r.budget() >= first + 100 - 1
+    r = al.BitReservoir(64, 480000, np.zeros(470, bool), 160)
+    first = r.budget(0)
+    r.spend(0, first - 100)              # 100 bits not used
+    assert r.budget(1) >= first + 100 - 1
     with pytest.raises(ValueError):
-        al.BitReservoir(4, 480000, 470, 160)   # far too low
+        al.BitReservoir(4, 480000, np.zeros(470, bool), 160)   # far too low
 
 
 def test_reservoir_total_never_over_target():
     rng = np.random.default_rng(0)
-    r = al.BitReservoir(96, 480000, 470, 160)
+    r = al.BitReservoir(96, 480000, np.zeros(470, bool), 160)
     total = 0
-    for _ in range(470):
-        used = int(r.budget() - rng.integers(0, 30))
-        r.spend(used)
+    for t in range(470):
+        used = int(r.budget(t) - rng.integers(0, 30))
+        r.spend(t, used)
         total += used
     assert total <= 96000 * 10 - 160
+
+
+def test_silent_frames_give_their_share_to_sound_frames():
+    silent = np.zeros(470, bool)
+    silent[:20] = True
+    silent[-30:] = True                  # silence at the end too
+    r = al.BitReservoir(64, 480000, silent, 160)
+    total = 0
+    for t in range(470):
+        used = r.budget(t)               # every frame uses all it may use
+        r.spend(t, used)
+        total += used
+    assert r.budget(0) == al.FIXED_FRAME_BITS
+    target = 64000 * 10 - 160
+    assert target - 470 <= total <= target   # nothing is lost at the end

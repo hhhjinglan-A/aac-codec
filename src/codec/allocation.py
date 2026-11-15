@@ -111,20 +111,33 @@ class BitReservoir:
     Frame t may use per_frame + (bits not used by earlier frames).
     So the total never goes over the target (except < 8 bits of byte
     padding at the end), and unused bits are not lost.
+
+    Silent frames (all MDCT values are exactly 0) can only use the 196 bits
+    of allocation codes. If they kept a normal share, the bits would be
+    lost when the silence is at the end of the file. So silent frames get
+    exactly 196 bits, and the rest is shared by the frames with sound:
+        per_frame = (target * duration - header - silent * 196) / sound_frames
+    With no silent frames this is the same as the simple formula above.
     """
 
-    def __init__(self, target_kbps, num_samples, num_frames, header_bits):
+    def __init__(self, target_kbps, num_samples, silent, header_bits):
+        """silent: bool array, one value per frame (True = all-zero frame)."""
+        self.silent = np.asarray(silent, dtype=bool)
         duration = num_samples / FS
-        total = target_kbps * 1000.0 * duration - header_bits
-        self.per_frame = total / num_frames
+        total = (target_kbps * 1000.0 * duration - header_bits
+                 - self.silent.sum() * FIXED_FRAME_BITS)
+        self.per_frame = total / max(1, int((~self.silent).sum()))
         if self.per_frame < FIXED_FRAME_BITS + SF_INDEX_BITS + 2 * BAND_WIDTH.min():
             raise ValueError(f"{target_kbps} kb/s is too low: {self.per_frame:.0f} bits per frame")
         self.balance = 0.0
 
-    def budget(self):
-        """Bits the next frame may use."""
+    def budget(self, t):
+        """Bits frame t may use."""
+        if self.silent[t]:
+            return FIXED_FRAME_BITS
         return int(np.floor(self.per_frame + self.balance))
 
-    def spend(self, used_bits):
-        """Tell the reservoir how many bits the frame really used."""
-        self.balance += self.per_frame - used_bits
+    def spend(self, t, used_bits):
+        """Tell the reservoir how many bits frame t really used."""
+        if not self.silent[t]:
+            self.balance += self.per_frame - used_bits
