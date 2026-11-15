@@ -68,6 +68,8 @@
 
 ```
 src/codec/
+    constants.py       # 全局常量（48000、2048、1024、比特数等）
+    __init__.py        # 必须保持为空：不能间接导入 PAM 或 allocation
     mdct.py            # MDCT / IMDCT，正弦窗，TDAC
     bands.py           # 频带划分（类似 scale factor bands）
     pam_baseline.py    # 基础版心理声学模型
@@ -79,7 +81,13 @@ encode.py              # 命令行：wav -> .bin
 decode.py              # 命令行：.bin -> wav（只读 .bin）
 scripts/               # 批处理和画图脚本
 tests/                 # pytest 测试
+results/               # 报告用的表格（.md，提交到 git）
+figures/               # 报告用的图（.png，提交到 git）
+pyproject.toml         # 只放 pytest 设置（pythonpath = src 和 .）
 ```
+
+- 两个 PAM 模块都要提供 `MODEL_ID`、`analyze(frame) -> PamResult`（`PamResult` 定义在 `pam_baseline.py`，改进版必须返回同一个类型）。
+- 编码器只用 `PamResult.smr_db`（49 个频带）。
 
 ---
 

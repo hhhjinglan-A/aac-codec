@@ -92,10 +92,15 @@ BitWriter 把整数按指定比特数一位一位写进去（高位在前），B
 
 ---
 
+## scripts/ — 报告和画图脚本
+
+`report_reconstruction.py`：不量化时跑 MDCT → IMDCT，把各种测试信号的最大误差、RMS 误差、SNR 写进 `results/reconstruction.md`。
+`plot_masking.py`：画某一帧的输入频谱、听阈和全局掩蔽曲线（对数频率轴，dB SPL），标题写帧号和帧中心时间，图存到 `figures/`。
+`run_rates.py`：在新进程里调用 encode.py 和 decode.py 跑几个码率，打印实际码率、文件大小、压缩比、全频带 SNR 和 16 kHz 以下 SNR，并从 .bin 里读出每个频带的平均比特数画图。
+画图和批处理脚本遇到 castanets 会打印警告，提醒它是留出的测试素材。
+
+---
+
 ## 待完成的模块
-- `src/codec/pam_baseline.py`
-- `src/codec/pam_improved.py`
-- `src/codec/quantize.py`
-- `src/codec/allocation.py`
-- `src/codec/bitstream.py`
-- `encode.py` / `decode.py`
+
+- `src/codec/pam_improved.py`（完成后在 PAM 冻结时打 `pam-freeze` 标签，再跑 castanets）
