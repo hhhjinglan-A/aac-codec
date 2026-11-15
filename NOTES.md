@@ -82,6 +82,20 @@ BitWriter 把整数按指定比特数一位一位写进去（高位在前），B
 
 ---
 
+## src/codec/pam_improved.py — 改进版心理声学模型
+
+改进版只改“掩蔽者”这一步，FFT、校准、听阈、Schroeder 扩散函数、全局相加和 SMR 都直接调用基础版的函数（`PamResult` 也是同一个类型），这样两个模型的差别只来自掩蔽者。
+音调识别参考 MPEG-1 Model 1：局部最大值要比距离 2…dk 的 bin 都高 7 dB 以上；dk 随频率变大，我们保持和 Model 1 相同的赫兹距离（3 kHz 以下 94 Hz、3–6 kHz 141 Hz、6–12 kHz 281 Hz、12 kHz 以上 563 Hz），换成我们 2048 点 FFT 的 bin 就是 4/6/12/24；从距离 2 开始比较是因为 ±1 在 Hann 窗主瓣里面。
+音调掩蔽者的电平是 k−1、k、k+1 三个 bin 的功率之和（主瓣里装着正弦波的能量），偏移量 −6.025 − 0.275z dB，比噪声类低约 4–6 dB，因为音调的掩蔽能力比同电平的噪声弱。
+去掉音调峰和它周围 ±dk 个 bin 后，每个临界频带（1 Bark）里剩下的能量合并成一个噪声掩蔽者，放在该频带的几何平均 bin 上，偏移量和基础版一样；最后和基础版一样只保留高于听阈的掩蔽者。
+在开发素材上观察到：清楚孤立的音调附近阈值确实降低了，但很多谐波（比如两个音靠得很近时）通不过 7 dB 检验，被并入噪声掩蔽者；噪声掩蔽者用的是整个临界频带的总能量，所以很多频带的阈值反而比基础版高（这一点写进了假设文件，没有为此调参）。
+
+### Hypothesis (simple English, written before the full comparison)
+
+The baseline treats tonal parts of the sound as noise, so it overestimates how much a tone can mask. For tonal material like harpsichord it therefore gives too few bits near the tones. The improved model should reduce audible noise at low bit rates, help speech a little, and have only a small effect on castanets. Full text, test plan and the rules for castanets: `results/hypothesis.md`.
+
+---
+
 ## encode.py / decode.py — 命令行编码器和解码器
 
 `encode.py` 对每一帧做：MDCT → 同一段 2048 样本送进 PAM 得到 SMR → 贪心分配（带储备池）→ 比例因子和量化 → 写进码流；`--model` 选 baseline 或 improved，其他部分完全一样。

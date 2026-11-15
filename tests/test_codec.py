@@ -91,6 +91,18 @@ def test_snr_grows_with_rate(harpsichord, encoded):
     assert low[HIGH_RATE] > low[128] + 20.0
 
 
+def test_improved_model_same_format_and_rate(harpsichord, encoded, tmp_path):
+    path = tmp_path / "improved_96k.bin"
+    path.write_bytes(encode.encode_signal(harpsichord, 96, "improved"))
+    y, header = decode.decode_bytes(path.read_bytes())
+    assert header.model_id == 1
+    assert len(y) == len(harpsichord)
+    actual_kbps = os.path.getsize(path) * 8 / (len(harpsichord) / FS) / 1000
+    assert abs(actual_kbps - 96) / 96 < 0.01
+    # Same format: same header size, so the same total size budget.
+    assert abs(os.path.getsize(path) - os.path.getsize(encoded[96][0])) < 16
+
+
 def test_header_stores_the_settings(harpsichord, encoded):
     _, header = decode.decode_bytes(encoded[96][0].read_bytes())
     assert header.sample_rate == FS

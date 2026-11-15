@@ -84,6 +84,9 @@ class PamResult:
     threshold_db: (1024,) global masking curve, dB SPL
     masker_bins:  (K,)    bin index of each masker
     smr_db:       (49,)   signal-to-mask ratio of each band, dB
+    masker_db:    (K,)    level of each masker, dB SPL
+    masker_tonal: (K,)    True = tonal masker, False = noise masker
+                          (the baseline treats every masker as noise)
     """
     freqs_hz: np.ndarray
     spectrum_db: np.ndarray
@@ -91,6 +94,8 @@ class PamResult:
     threshold_db: np.ndarray
     masker_bins: np.ndarray
     smr_db: np.ndarray
+    masker_db: np.ndarray
+    masker_tonal: np.ndarray
 
 
 def db_to_power(db):
@@ -130,11 +135,23 @@ def noise_masker_offset_db(z):
     return -2.025 - 0.175 * np.asarray(z)
 
 
+def spread_maskers_db(masker_bins, masker_db, offset_db):
+    """Masking curve of each masker: level + offset + spreading function.
+
+    Input: masker_bins (K,), masker_db (K,) levels in dB SPL,
+    offset_db (K,) offset of each masker in dB.
+    Output: shape (K, 1024), dB SPL. Both PAMs use this function.
+    """
+    z_m = BARK[np.asarray(masker_bins)][:, None]
+    level = np.asarray(masker_db, dtype=np.float64)[:, None]
+    offset = np.asarray(offset_db, dtype=np.float64)[:, None]
+    return level + offset + schroeder_spreading_db(BARK[None, :] - z_m)
+
+
 def masker_thresholds_db(spectrum_db, masker_bins):
-    """Masking curve of each masker. Output shape (K, 1024), dB SPL."""
-    z_m = BARK[masker_bins][:, None]
-    level = spectrum_db[masker_bins][:, None]
-    return level + noise_masker_offset_db(z_m) + schroeder_spreading_db(BARK[None, :] - z_m)
+    """Baseline: every masker is noise-like. Output shape (K, 1024), dB SPL."""
+    return spread_maskers_db(masker_bins, spectrum_db[masker_bins],
+                             noise_masker_offset_db(BARK[masker_bins]))
 
 
 def global_threshold_db(per_masker_db, ath):
@@ -171,4 +188,6 @@ def analyze(frame):
         threshold_db=threshold,
         masker_bins=maskers,
         smr_db=band_smr_db(spectrum, threshold),
+        masker_db=spectrum[maskers],
+        masker_tonal=np.zeros(len(maskers), dtype=bool),
     )
