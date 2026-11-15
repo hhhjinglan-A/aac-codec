@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Audio and codec outputs (large binary files; made again by scripts)
+audio_raw/
+audio_in/
+audio_out/
+*.bin
+*.wav
