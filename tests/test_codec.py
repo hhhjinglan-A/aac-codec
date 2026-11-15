@@ -158,6 +158,15 @@ def test_decoder_does_not_load_pam_or_allocation(encoded, tmp_path):
     assert not loaded & FORBIDDEN_IN_DECODER
 
 
+def test_codec_never_calls_an_external_encoder():
+    """ffmpeg is only allowed for the anchors in scripts/run_all.py."""
+    files = [ROOT / "encode.py", ROOT / "decode.py", *sorted((ROOT / "src" / "codec").glob("*.py"))]
+    for path in files:
+        text = path.read_text().lower()
+        for word in ("ffmpeg", "subprocess", "os.system", "libopus", "fdk"):
+            assert word not in text, f"{path.name} mentions {word}"
+
+
 def test_decode_py_source_has_no_forbidden_imports():
     tree = ast.parse((ROOT / "decode.py").read_text())
     names = set()

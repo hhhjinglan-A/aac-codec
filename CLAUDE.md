@@ -20,6 +20,7 @@
 - 只能用 **numpy / scipy / soundfile / matplotlib**。`soundfile` 只用来读写 WAV。
 - 量化、比特分配、码流打包和解码**全部自己写**。
 - `pytest` 只用于 `tests/`，不能进入编解码代码。
+- **唯一的例外：对照组（anchor）。** `scripts/run_all.py` 可以调用 ffmpeg（原生 AAC、libopus）生成对照组，只用来比较，不属于我的编解码器。`src/codec/`、`encode.py`、`decode.py` 里绝不能出现 ffmpeg 或 subprocess（`tests/test_codec.py` 会检查）。
 
 ### 解码器独立性
 - 解码器**只能读 `.bin` 文件**。
@@ -59,7 +60,9 @@
 ### 文件夹
 - `audio_raw/`：原始文件（44.1 kHz、立体声、16-bit）。**只读，永远不要修改。**
 - `audio_in/`：由 `scripts/prepare_audio.py` 生成。48 kHz、单声道、16-bit PCM，每段**正好 480000 个样本**（10 秒）。
-- `audio_out/`：编解码输出（`.bin` 和解码后的 `.wav`）。
+- `audio_out/`：单独实验的编解码输出（`.bin` 和解码后的 `.wav`）。
+- `out/`：`scripts/run_all.py` 的全部输出（我的编解码器 + 对照组），文件名 `{source}_{model}_{target}k_actual{actual:.1f}k.*`。
+- PAM 已冻结：git 标签 `pam-freeze` = commit `eb4d7c6`。之后如果再改 `pam_*.py`，`run_all.py` 会警告，报告里必须写明。
 - 音频和 `.bin` 文件不提交到 git（见 `.gitignore`），都可以用脚本重新生成。
 
 ---

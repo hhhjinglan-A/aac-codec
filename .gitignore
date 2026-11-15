@@ -13,3 +13,6 @@ audio_in/
 audio_out/
 *.bin
 *.wav
+
+# Batch outputs of scripts/run_all.py (my codec + anchors)
+out/

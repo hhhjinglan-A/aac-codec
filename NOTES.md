@@ -112,9 +112,27 @@ The baseline treats tonal parts of the sound as noise, so it overestimates how m
 `plot_masking.py`：画某一帧的输入频谱、听阈和全局掩蔽曲线（对数频率轴，dB SPL），标题写帧号和帧中心时间，图存到 `figures/`。
 `run_rates.py`：在新进程里调用 encode.py 和 decode.py 跑几个码率，打印实际码率、文件大小、压缩比、全频带 SNR 和 16 kHz 以下 SNR，并从 .bin 里读出每个频带的平均比特数画图。
 画图和批处理脚本遇到 castanets 会打印警告，提醒它是留出的测试素材。
+`plot_pam_compare.py`：同一帧上画两个 PAM 的掩蔽曲线和每频带比特数；两个模型用同样的比特预算，所以差别只来自 PAM（它拒绝用 castanets）。
 
 ---
 
-## 待完成的模块
+## PAM 冻结记录
 
-- `src/codec/pam_improved.py`（完成后在 PAM 冻结时打 `pam-freeze` 标签，再跑 castanets）
+PAM 在 2026-11-15 冻结于 commit `eb4d7c6`（git 标签 `pam-freeze`），之后才第一次在 castanets 上运行。
+冻结前没有调任何参数：7 dB、两个偏移量和邻域距离都直接取自 MPEG-1 Model 1。
+
+---
+
+## scripts/run_all.py 和 scripts/metrics.py — 全部对比
+
+`run_all.py` 跑 2 个模型 × 3 段音频 × 6 个码率，每次编码和解码都是独立进程；没有 `pam-freeze` 标签就拒绝运行（因为里面有 castanets）。
+对照组（ffmpeg 原生 AAC、libopus，64/96/128 kb/s）只用来比较，不属于我的编解码器；解码后用互相关找延迟并去掉（实测 ffmpeg 已经处理了编码器延迟，找到的延迟都是 0），音量不动。
+检查三件事：长度一致、对齐（互相关延迟 = 0）、没有加增益；“增益”用 ⟨x,y⟩/⟨y,y⟩ 估计，因为低码率时编码器把一些系数置零，RMS 电平本来就会下降 0.5–1 dB，那不是增益，不能用 RMS 来判断有没有归一化。
+指标：SNR、分段 SNR（1024 样本一段，限制在 [−10, 35] dB）、对数谱距离（2048 点 Hann，低于 16-bit 噪声电平的部分截掉）、16 kHz 以下 SNR；ViSQOL 由 `visqol_eval.m` 在 MATLAB 里算。
+castanets 在 128/160 kb/s 有 1 个样本削波（原始峰值 −0.33 dBFS，量化噪声叠在最强的一下敲击上），按规则不做归一化，只在表里报告。
+
+---
+
+## 待完成
+
+- 在 MATLAB 里运行 `scripts/visqol_eval.m`，再运行 `scripts/plot_rate_quality.py`，用 ViSQOL 检验 `results/hypothesis.md` 里的假设。

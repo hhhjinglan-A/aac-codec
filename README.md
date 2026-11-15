@@ -81,6 +81,53 @@ the ear cannot hear it, so the SNR can be low while the sound is good.
 Bands above about 16 kHz get almost no bits, because the hearing threshold
 is very high there.
 
+## Full comparison: baseline PAM vs improved PAM
+
+```bash
+.venv/bin/python scripts/run_all.py          # about 15 s
+```
+
+This runs 2 models x 3 files x 6 rates (32, 48, 64, 96, 128, 160 kb/s),
+checks every output, measures it, and writes:
+
+- `out/` - all `.bin` and decoded `.wav` files, named
+  `{source}_{model}_{target}k_actual{actual:.1f}k.bin / .wav`
+- `results/results.csv` and `results/results.md` - one row per output
+- `figures/rate_quality_<file>.png` - bit rate vs quality, one plot per file
+
+Measures: SNR, segmental SNR, log-spectral distance, and SNR below 16 kHz.
+Checks: same length as the original, no delay, no gain (nothing is normalized).
+
+### Anchors (only for comparison)
+
+The anchors are **not part of my codec**. They are made with ffmpeg
+(the native AAC encoder and libopus) at 64, 96 and 128 kb/s, only to show
+where my codec stands. They are decoded to 48 kHz mono WAV. Their encoder
+delay is removed with cross-correlation, and their level is not changed.
+Their actual rate includes the container (MP4 or Ogg). My codec never calls
+ffmpeg or any other encoder; a test checks this.
+
+### ViSQOL (MATLAB)
+
+ViSQOL is a quality measure that tries to predict what listeners hear.
+After `run_all.py`, open MATLAB (needs Audio Toolbox) and run:
+
+```matlab
+run('scripts/visqol_eval.m')
+```
+
+It writes `results/visqol.csv`. Then this adds a ViSQOL panel to the plots:
+
+```bash
+.venv/bin/python scripts/plot_rate_quality.py
+```
+
+### Held-out file
+
+`castanets.wav` is the held-out test file. The PAM was frozen before it was
+run (git tag `pam-freeze`). `run_all.py` will not run without this tag.
+The hypothesis was written before the comparison: `results/hypothesis.md`.
+
 ## Folders
 
 | Folder | What is inside |
@@ -92,6 +139,7 @@ is very high there.
 | `audio_raw/` | Original audio (not in git) |
 | `audio_in/` | Prepared 48 kHz mono audio (not in git) |
 | `audio_out/` | `.bin` files and decoded WAV files (not in git) |
+| `out/` | All outputs of `run_all.py`, mine and anchors (not in git) |
 | `results/` | Tables for the report |
 | `figures/` | Plots for the report |
 
@@ -101,8 +149,9 @@ is very high there.
 - [x] MDCT (perfect rebuild, max error about 2e-13)
 - [x] Bands (AAC 48 kHz long-window table, 49 bands)
 - [x] Baseline PAM
-- [ ] Improved PAM
+- [x] Improved PAM (MPEG-1 Model 1 tonal / noise maskers)
 - [x] Quantizer and bit allocation (with bit reservoir)
 - [x] Bitstream, encoder and decoder
 - [x] Tests and first plots
-- [ ] Compare the two PAMs (castanets only after the PAM is frozen)
+- [x] Compare the two PAMs: SNR, segmental SNR, spectral distance, anchors
+- [ ] ViSQOL scores (run `scripts/visqol_eval.m` in MATLAB)
