@@ -16,3 +16,6 @@ audio_out/
 
 # Batch outputs of scripts/run_all.py (my codec + anchors)
 out/
+
+# ABX page audio (about 8 MB; made again by scripts/make_abx.py)
+abx/audio.js

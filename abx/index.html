@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABX 听音测试</title>
+<!--
+  ABX listening test for the two PAMs (baseline vs improved).
+  Open this file straight from the disk. It needs abx/audio.js next to it
+  (make it with: .venv/bin/python scripts/make_abx.py). No server, no internet.
+-->
+<style>
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0efeb;
+  --ink: #1c1c1a;
+  --ink-2: #4f4d48;
+  --muted: #7d7a73;
+  --line: #e1dfd9;
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4eefa;
+  --good: #1d7f46;
+  --bad: #c0392f;
+  --wave: #a3abb6;
+  --dim: rgba(247, 246, 243, 0.74);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 2px 8px rgba(0, 0, 0, .04);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141414;
+    --surface: #1d1d1d;
+    --surface-2: #262626;
+    --ink: #ecebe7;
+    --ink-2: #bdbab3;
+    --muted: #8f8c85;
+    --line: #34332f;
+    --accent: #5b9be6;
+    --accent-ink: #0d1520;
+    --accent-soft: #1c2a3b;
+    --good: #4cc27c;
+    --bad: #ef6b60;
+    --wave: #5f6772;
+    --dim: rgba(20, 20, 20, 0.74);
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 24px; line-height: 1.3; margin: 0 0 4px; letter-spacing: .01em; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+h3 { font-size: 15px; margin: 20px 0 8px; }
+p { margin: 0 0 10px; }
+.sub { color: var(--ink-2); margin: 0 0 24px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+ul.steps { margin: 0 0 4px; padding-left: 1.2em; }
+ul.steps li { margin-bottom: 6px; }
+kbd {
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: var(--surface-2);
+}
+code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.06); border-color: var(--accent); }
+button.quiet { background: transparent; }
+
+input[type=text] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  width: 100%;
+}
+label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; color: var(--ink-2); font-size: 14px; }
+
+/* Progress */
+.progress-text { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+.bar { height: 4px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+
+/* A / B / X buttons */
+.abx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.play {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px 8px 12px;
+  border-radius: 12px;
+  border-width: 2px;
+}
+.play .letter { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.play .state { font-size: 13px; color: var(--muted); }
+.play .heard { font-size: 12px; color: var(--muted); min-height: 18px; }
+.play .heard.yes { color: var(--good); }
+.play.playing { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.play.playing .state, .play.playing .heard { color: var(--accent-ink); }
+.play.x { border-style: dashed; }
+.play.x.playing { border-style: solid; }
+
+/* Waveform */
+.wave-wrap { position: relative; margin-bottom: 8px; }
+canvas#wave { display: block; width: 100%; height: 132px; border-radius: 8px; cursor: crosshair; touch-action: none; }
+.wave-info { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.controls { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.controls input[type=range] { width: 110px; accent-color: var(--accent); }
+
+/* Answer */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 12px; }
+.choice { padding: 14px 8px; font-size: 18px; font-weight: 600; border-width: 2px; border-radius: 10px; }
+.choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+.hint { font-size: 13px; color: var(--muted); min-height: 20px; margin-bottom: 4px; }
+.next-row { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+/* Results */
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 13px; }
+td.num, th.num { text-align: right; }
+.table-scroll { overflow-x: auto; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+.tag.yes { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tag.no { background: var(--surface-2); color: var(--ink-2); }
+.ok { color: var(--good); font-weight: 600; }
+.wrong { color: var(--bad); font-weight: 600; }
+details summary { cursor: pointer; font-weight: 600; margin: 4px 0; }
+.note-cell { min-width: 160px; }
+.warn { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 14px; }
+.big-number { font-size: 40px; font-weight: 700; line-height: 1.1; }
+
+@media (max-width: 520px) {
+  .play .letter { font-size: 28px; }
+  .card { padding: 16px; }
+  th, td { padding: 7px 6px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>ABX 听音测试</h1>
+  <p class="sub">比较基础版 PAM 和改进版 PAM：能不能听出差别？</p>
+
+  <!-- Error: audio.js missing -->
+  <section id="screen-error" class="card" hidden>
+    <h2>没有找到音频数据</h2>
+    <p>这个页面需要同一个文件夹里的 <code>audio.js</code>。请在项目文件夹里运行：</p>
+    <p><code>.venv/bin/python scripts/make_abx.py</code></p>
+    <p>然后刷新这个页面。</p>
+  </section>
+
+  <!-- Start -->
+  <section id="screen-start" hidden>
+    <div class="card">
+      <h2>测试说明</h2>
+      <ul class="steps">
+        <li>一共 <b id="s-groups">3</b> 组，每组 <b id="s-trials">10</b> 题，共 <b id="s-total">30</b> 题。三组的顺序是随机的。大约需要 30–45 分钟。</li>
+        <li>每题有 A、B、X 三段声音。A 和 B 是两个不同的版本，X 和其中一个<b>完全一样</b>。听完以后选择 X = A 还是 X = B。</li>
+        <li>页面上不显示文件名。在同一组里，A 和 B 不变；X 每题重新随机。</li>
+        <li>A、B、X 每个都至少听一次，才能作答。可以反复听。听不出差别时也要选一个（猜就可以）。</li>
+        <li>可以在每题写一句听感备注（可选），例如你注意到的声音特点或位置。</li>
+        <li>测试中不会告诉你答对没有。全部做完后，才显示每组的正确数和 p 值。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>听的方法</h2>
+      <ul class="steps">
+        <li>请戴耳机，在安静的地方测试。先把音量调到舒服的大小，测试中尽量不要改。</li>
+        <li>播放中切换 A / B / X 时，会从同一个位置继续播放，方便直接比较。</li>
+        <li>在波形上<b>拖动</b>可以选一小段循环播放；<b>点一下</b>可以跳到那个位置。</li>
+        <li>快捷键：<kbd>A</kbd> <kbd>B</kbd> <kbd>X</kbd> 播放（再按一次暂停），<kbd>空格</kbd> 暂停 / 继续。</li>
+        <li>进度会自动保存在这个浏览器里。关掉页面后再打开，可以接着做。</li>
+      </ul>
+      <p style="margin-top:14px"><label for="equipment" class="small muted">耳机 / 播放设备（可选，会写进结果文件）</label></p>
+      <input type="text" id="equipment" maxlength="120" placeholder="例如：某型号耳机，接 MacBook">
+    </div>
+    <div id="saved-box" class="card" hidden>
+      <p id="saved-text"></p>
+      <div class="row" id="saved-buttons"></div>
+    </div>
+    <div class="row">
+      <span id="load-status" class="small muted"></span>
+      <span class="spacer"></span>
+      <button id="btn-new" class="primary">开始新的测试</button>
+    </div>
+  </section>
+
+  <!-- Trial -->
+  <section id="screen-trial" hidden>
+    <div class="progress-text">
+      <span id="t-where"></span>
+      <span id="t-total"></span>
+    </div>
+    <div class="bar"><div id="t-bar"></div></div>
+
+    <div class="card">
+      <div class="abx">
+        <button class="play" data-label="A"><span class="letter">A</span><span class="state">播放</span><span class="heard"></span></button>
+        <button class="play" data-label="B"><span class="letter">B</span><span class="state">播放</span><span class="heard"></span></button>
+        <button class="play x" data-label="X"><span class="letter">X</span><span class="state">播放</span><span class="heard"></span></button>
+      </div>
+      <div class="wave-wrap"><canvas id="wave" aria-label="波形。拖动选一段循环播放，点击跳到这个位置。"></canvas></div>
+      <div class="wave-info">
+        <span id="w-time">0.00 s</span>
+        <span id="w-loop">整段</span>
+      </div>
+      <div class="controls">
+        <button id="btn-pause" class="quiet">❚❚ 暂停</button>
+        <button id="btn-rewind" class="quiet">⏮ 回到开头</button>
+        <button id="btn-full" class="quiet">整段</button>
+        <label class="check"><input type="checkbox" id="opt-loop" checked> 循环播放</label>
+        <label class="check"><input type="checkbox" id="opt-restart"> 每次从开头播放</label>
+        <span class="spacer"></span>
+        <label class="check">音量 <input type="range" id="volume" min="0" max="100" value="80"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-bottom:4px">X 是哪一个？</h2>
+      <div class="hint" id="t-hint"></div>
+      <div class="choices">
+        <button class="choice" data-answer="A">X = A</button>
+        <button class="choice" data-answer="B">X = B</button>
+      </div>
+      <label for="note" class="small muted">听感备注（可选，一句话）</label>
+      <input type="text" id="note" maxlength="200" placeholder="用一句话写下你听到的">
+      <div class="next-row"><button id="btn-next" class="primary" disabled>确认，下一题</button></div>
+    </div>
+    <p class="small muted" id="save-warn" hidden>注意：这个浏览器不能自动保存进度。做完之前请不要关闭页面。</p>
+  </section>
+
+  <!-- Break between groups -->
+  <section id="screen-break" class="card" hidden>
+    <h2 id="b-title"></h2>
+    <p>下一组是另一段声音。可以先休息一下，准备好以后再继续。</p>
+    <p class="muted small">测试结束前不会显示答对了多少。</p>
+    <div class="next-row"><button id="btn-continue" class="primary"></button></div>
+  </section>
+
+  <!-- Results -->
+  <section id="screen-result" hidden>
+    <div class="card">
+      <h2>结果</h2>
+      <div class="table-scroll"><table id="r-table"></table></div>
+      <p class="small muted" style="margin-top:12px" id="r-explain"></p>
+    </div>
+    <div class="card">
+      <h2>保存结果</h2>
+      <p>下载 JSON 文件，然后把它放到项目里的 <code>results/abx/</code> 文件夹（没有就新建一个），文件名不用改。</p>
+      <div class="row"><button id="btn-download" class="primary">下载结果（JSON）</button><span id="r-file" class="small muted"></span></div>
+    </div>
+    <div class="card">
+      <details>
+        <summary>每一题的详细记录和备注</summary>
+        <div id="r-details"></div>
+      </details>
+    </div>
+    <div class="row"><span class="spacer"></span><button id="btn-restart" class="quiet">重新开始（删除这次的记录）</button></div>
+  </section>
+</main>
+
+<script src="audio.js"></script>
+<script>
+"use strict";
+
+// ---- Settings --------------------------------------------------------------
+const STORE_KEY = "aac-codec-abx-v1";          // saved progress in localStorage
+const VOLUME_KEY = "aac-codec-abx-volume";
+const RESULT_FORMAT = "aac-codec-abx-result-v1";
+const MODELS = ["baseline", "improved"];
+const FADE_S = 0.005;       // short fade when sound starts or stops (no clicks)
+const MIN_LOOP_S = 0.3;     // shortest loop section
+const ENV_COLS = 1200;      // columns in the waveform picture
+const DB_RANGE = 54;        // the waveform shows the level in dB, this range
+const SOURCE_ZH = { speech: "语音", harpsichord: "羽管键琴", castanets: "响板" };
+
+const DATA = window.ABX_DATA || null;
+const $ = (id) => document.getElementById(id);
+
+let state = null;           // everything that is saved
+let ctx = null, master = null;
+const groupAudio = {};      // group id -> {bufs: {baseline, improved}, env, dur}
+let trial = null;           // the trial on screen now
+let loopGroup = null;
+let saveOk = true;
+let raf = 0;
+const player = { label: null, lastLabel: null, src: null, gain: null, t0: 0, off0: 0,
+                 cursor: 0, ls: 0, le: 0, dur: 0, buffers: null };
+
+// ---- Small helpers ----------------------------------------------------------
+function isoNow() { return new Date().toISOString(); }
+function round(x, d) { const f = 10 ** d; return Math.round(x * f) / f; }
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function show(id) {
+  for (const s of document.querySelectorAll("main > section")) s.hidden = (s.id !== id);
+  window.scrollTo(0, 0);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function sourceName(src) { return SOURCE_ZH[src] ? `${src}（${SOURCE_ZH[src]}）` : src; }
+
+// Fair random numbers from the browser's crypto source.
+function randInt(n) {
+  const a = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / n) * n;
+  do { crypto.getRandomValues(a); } while (a[0] >= limit);
+  return a[0] % n;
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// One-sided exact binomial test, chance 0.5: P(K >= k), K ~ Binomial(n, 0.5).
+function choose(n, k) { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function binomP(k, n) { let s = 0; for (let i = k; i <= n; i++) s += choose(n, i); return s / 2 ** n; }
+function minCorrect(n, alpha) { for (let k = 0; k <= n; k++) if (binomP(k, n) < alpha) return k; return null; }
+function fmtP(p) { return p < 0.001 ? "< 0.001" : p.toFixed(3); }
+
+// ---- Saving -------------------------------------------------------------------
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); saveOk = true; }
+  catch (e) { saveOk = false; }
+  $("save-warn").hidden = saveOk;
+}
+function loadSaved() {
+  try { const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : null; }
+  catch (e) { return null; }
+}
+function clearSaved() { try { localStorage.removeItem(STORE_KEY); } catch (e) { /* nothing */ } }
+function audioKey(groups) {
+  return groups.map((g) => g.files.baseline.sha256 + g.files.improved.sha256).join(",");
+}
+
+// ---- A new test: random group order, random A/B in each group, random X ------
+function newState(equipment) {
+  const n = DATA.trials_per_group;
+  const order = shuffle(DATA.groups.map((g, i) => i));
+  const plan = [];
+  order.forEach((gi, block) => {
+    const g = DATA.groups[gi];
+    const aIsBase = randInt(2) === 0;
+    const a_model = aIsBase ? "baseline" : "improved";
+    const b_model = aIsBase ? "improved" : "baseline";
+    for (let t = 1; t <= n; t++) {
+      const x = randInt(2) === 0 ? "A" : "B";
+      plan.push({ block: block + 1, group_id: g.id, trial_in_group: t, a_model, b_model,
+                  x, x_model: x === "A" ? a_model : b_model });
+    }
+  });
+  return {
+    format: STORE_KEY,
+    started: isoNow(), finished: null,
+    equipment: equipment || "",
+    design: { trials_per_group: n, alpha: DATA.alpha },
+    audio: { made: DATA.made, sample_rate: DATA.sample_rate,
+             groups: DATA.groups.map((g) => ({ id: g.id, source: g.source, target_kbps: g.target_kbps, files: g.files })) },
+    audio_context_rate: null,
+    plan, answers: [], breaks_seen: [],
+  };
+}
+
+// ---- Audio --------------------------------------------------------------------
+function pcm16ToFloat(b64) {
+  const bin = atob(b64);
+  const n = bin.length >> 1;
+  const out = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 2) {
+    let v = bin.charCodeAt(j) | (bin.charCodeAt(j + 1) << 8);   // little-endian int16
+    if (v >= 0x8000) v -= 0x10000;
+    out[i] = v / 32768;
+  }
+  return out;
+}
+
+// Waveform picture: the louder of the two versions in each column, in dB.
+// It is the same for A, B and X, so it does not show which one X is.
+function envelope(a, b) {
+  const n = a.length, env = new Float32Array(ENV_COLS);
+  for (let c = 0; c < ENV_COLS; c++) {
+    const i0 = Math.floor(c * n / ENV_COLS), i1 = Math.floor((c + 1) * n / ENV_COLS);
+    let p = 0;
+    for (let i = i0; i < i1; i++) { const v = Math.max(Math.abs(a[i]), Math.abs(b[i])); if (v > p) p = v; }
+    env[c] = clamp((20 * Math.log10(p + 1e-9) + DB_RANGE) / DB_RANGE, 0, 1);
+  }
+  return env;
+}
+
+async function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({ sampleRate: DATA.sample_rate }); } catch (e) { ctx = new AC(); }
+    master = ctx.createGain();
+    master.gain.value = $("volume").value / 100;
+    master.connect(ctx.destination);
+    for (const g of DATA.groups) {
+      const raw = {}, bufs = {};
+      for (const m of MODELS) {
+        raw[m] = pcm16ToFloat(g.pcm16[m]);
+        bufs[m] = ctx.createBuffer(1, raw[m].length, DATA.sample_rate);
+        bufs[m].copyToChannel(raw[m], 0);
+      }
+      groupAudio[g.id] = { bufs, env: envelope(raw.baseline, raw.improved), dur: raw.baseline.length / DATA.sample_rate };
+    }
+  }
+  if (ctx.state === "suspended") await ctx.resume();
+}
+
+function playing() { return player.src !== null; }
+
+// Play position in seconds.
+function nowPos() {
+  if (!player.src) return player.cursor;
+  let p = player.off0 + (ctx.currentTime - player.t0);
+  if ($("opt-loop").checked) {
+    const len = player.le - player.ls;
+    if (p >= player.le) p = player.ls + ((p - player.ls) % len);
+  } else {
+    p = Math.min(p, player.le);
+  }
+  return p;
+}
+
+function stopSource() {
+  if (!player.src) return;
+  player.cursor = nowPos();
+  const t = ctx.currentTime, g = player.gain, s = player.src;
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(g.gain.value, t);
+  g.gain.linearRampToValueAtTime(0, t + FADE_S);
+  s.onended = null;
+  s.stop(t + FADE_S + 0.005);
+  player.src = null;
+  player.gain = null;
+  player.label = null;
+}
+
+function startLabel(label, at) {
+  stopSource();
+  let off = clamp(at, player.ls, player.le);
+  if (off > player.le - 0.02) off = player.ls;
+  const src = ctx.createBufferSource();
+  src.buffer = player.buffers[label];
+  const g = ctx.createGain();
+  src.connect(g);
+  g.connect(master);
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(1, t + FADE_S);
+  if ($("opt-loop").checked) {
+    src.loop = true;
+    src.loopStart = player.ls;
+    src.loopEnd = player.le;
+    src.start(t, off);
+  } else {
+    src.start(t, off, player.le - off);
+  }
+  src.onended = () => {
+    if (player.src === src) {          // it reached the end (no loop)
+      player.src = null; player.gain = null; player.label = null;
+      player.cursor = player.ls;
+      renderTrial();
+    }
+  };
+  Object.assign(player, { src, gain: g, t0: t, off0: off, label, lastLabel: label });
+  tick();
+}
+
+// A, B or X was pressed (button, key or "continue"). Only this counts as a play.
+async function press(label) {
+  await ensureAudio();
+  if (player.label === label) { stopSource(); renderTrial(); return; }   // same button: pause
+  const from = $("opt-restart").checked ? player.ls : nowPos();
+  startLabel(label, from);
+  if (trial) { trial.heard[label] = true; trial.plays[label] += 1; }
+  renderTrial();
+}
+
+async function togglePause() {
+  if (playing()) { stopSource(); renderTrial(); }
+  else if (player.lastLabel) { await press(player.lastLabel); }
+}
+
+function stopPlayback() {
+  stopSource();
+  cancelAnimationFrame(raf);
+  raf = 0;
+}
+
+function seek(t) {
+  t = clamp(t, 0, player.dur);
+  if (t < player.ls || t > player.le) { player.ls = 0; player.le = player.dur; }   // outside the section: use the whole file
+  if (playing()) startLabel(player.label, t);
+  else player.cursor = t;
+  renderTrial();
+}
+
+function setLoop(a, b) {
+  a = clamp(a, 0, player.dur); b = clamp(b, 0, player.dur);
+  if (b - a < MIN_LOOP_S) {
+    const mid = (a + b) / 2;
+    a = clamp(mid - MIN_LOOP_S / 2, 0, player.dur - MIN_LOOP_S);
+    b = a + MIN_LOOP_S;
+  }
+  player.ls = a; player.le = b;
+  if (playing()) startLabel(player.label, a);
+  else player.cursor = a;
+  renderTrial();
+}
+
+function tick() {
+  if (raf) return;
+  const step = () => {
+    draw();
+    $("w-time").textContent = `${nowPos().toFixed(2)} s`;
+    raf = playing() ? requestAnimationFrame(step) : 0;
+  };
+  raf = requestAnimationFrame(step);
+}
+
+// ---- Waveform ---------------------------------------------------------------
+const drag = { on: false, moved: false, x0: 0, x1: 0 };
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function resizeCanvas() {
+  const cv = $("wave"), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  draw();
+}
+
+function draw() {
+  if (!trial) return;
+  const cv = $("wave"), c = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1, W = cv.width, H = cv.height;
+  const axisH = 20 * dpr, plotH = H - axisH, mid = plotH / 2;
+  const dur = player.dur, tx = (s) => s / dur * W;
+  const env = groupAudio[trial.spec.group_id].env;
+
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = cssVar("--surface-2");
+  c.fillRect(0, 0, W, plotH);
+
+  c.fillStyle = cssVar("--wave");
+  const bw = W / env.length;
+  for (let k = 0; k < env.length; k++) {
+    const h = Math.max(dpr, env[k] * (plotH - 10 * dpr));
+    c.fillRect(k * bw, mid - h / 2, Math.max(bw, 1), h);
+  }
+
+  // Dim the parts outside the loop section (or outside the section being dragged).
+  let a = player.ls, b = player.le;
+  if (drag.on && drag.moved) {
+    a = Math.min(drag.x0, drag.x1) / W * dur;
+    b = Math.max(drag.x0, drag.x1) / W * dur;
+  }
+  c.fillStyle = cssVar("--dim");
+  c.fillRect(0, 0, tx(a), plotH);
+  c.fillRect(tx(b), 0, W - tx(b), plotH);
+  if (a > 0 || b < dur) {
+    c.fillStyle = cssVar("--accent");
+    c.fillRect(tx(a) - dpr, 0, 2 * dpr, plotH);
+    c.fillRect(tx(b) - dpr, 0, 2 * dpr, plotH);
+  }
+
+  // Play position.
+  c.fillStyle = cssVar("--ink");
+  c.fillRect(tx(nowPos()) - dpr, 0, 2 * dpr, plotH);
+
+  // Time axis: a tick every second, a label every 2 s.
+  c.fillStyle = cssVar("--muted");
+  c.font = `${11 * dpr}px -apple-system, system-ui, sans-serif`;
+  c.textBaseline = "bottom";
+  for (let s = 0; s <= Math.floor(dur + 1e-6); s++) {
+    const x = Math.min(tx(s), W - dpr);
+    c.fillRect(x, plotH, dpr, 4 * dpr);
+    if (s % 2 === 0) {
+      c.textAlign = s === 0 ? "left" : (tx(s) > W - 20 * dpr ? "right" : "center");
+      c.fillText(`${s} s`, x, H - 1 * dpr);
+    }
+  }
+}
+
+function canvasX(e) {
+  const cv = $("wave"), r = cv.getBoundingClientRect();
+  return clamp((e.clientX - r.left) / r.width, 0, 1) * cv.width;
+}
+$("wave").addEventListener("pointerdown", (e) => {
+  if (!trial) return;
+  $("wave").setPointerCapture(e.pointerId);
+  drag.on = true; drag.moved = false; drag.x0 = drag.x1 = canvasX(e);
+});
+$("wave").addEventListener("pointermove", (e) => {
+  if (!drag.on) return;
+  drag.x1 = canvasX(e);
+  if (Math.abs(drag.x1 - drag.x0) > 5 * (window.devicePixelRatio || 1)) drag.moved = true;
+  draw();
+});
+$("wave").addEventListener("pointerup", async (e) => {
+  if (!drag.on) return;
+  drag.on = false;
+  const W = $("wave").width, d = player.dur;
+  if (drag.moved) setLoop(Math.min(drag.x0, drag.x1) / W * d, Math.max(drag.x0, drag.x1) / W * d);
+  else seek(drag.x0 / W * d);
+});
+$("wave").addEventListener("pointercancel", () => { drag.on = false; draw(); });
+window.addEventListener("resize", () => { if (!$("screen-trial").hidden) resizeCanvas(); });
+
+// ---- Screens ----------------------------------------------------------------
+function route() {
+  if (!state) { showStart(); return; }
+  if (state.finished) { showResult(); return; }
+  const i = state.answers.length;
+  const block = state.plan[i].block;
+  if (i > 0 && state.plan[i - 1].block !== block && !state.breaks_seen.includes(block)) { showBreak(block); return; }
+  showTrial(i);
+}
+
+function showStart() {
+  stopPlayback();
+  trial = null;
+  if (!DATA) { show("screen-error"); return; }
+  const n = DATA.trials_per_group, g = DATA.groups.length;
+  $("s-groups").textContent = g;
+  $("s-trials").textContent = n;
+  $("s-total").textContent = g * n;
+  const secs = DATA.groups.map((x) => x.files.baseline.samples / DATA.sample_rate);
+  $("load-status").textContent = `音频已就绪：${g} 组，每段 ${Math.max(...secs).toFixed(1)} 秒`;
+
+  const saved = loadSaved();
+  const box = $("saved-box"), btns = $("saved-buttons");
+  btns.innerHTML = "";
+  box.hidden = true;
+  if (saved && saved.format === STORE_KEY) {
+    const same = audioKey(saved.audio.groups) === audioKey(DATA.groups);
+    const done = saved.answers.length, total = saved.plan.length;
+    box.hidden = false;
+    if (saved.finished) {
+      $("saved-text").textContent = `这个浏览器里有一次已经做完的测试（${new Date(saved.finished).toLocaleString()}）。` +
+        (same ? "" : "注意：之后音频文件重新生成过。");
+      addButton(btns, "查看上次的结果", "primary", () => { state = saved; showResult(); });
+    } else if (same) {
+      $("saved-text").textContent = `上次的测试还没做完：已完成 ${done} / ${total} 题。`;
+      addButton(btns, "继续上次的测试", "primary", async () => {
+        state = saved;
+        await ensureAudio();
+        state.audio_context_rate = ctx.sampleRate;
+        route();
+      });
+    } else {
+      $("saved-text").textContent = `上次的测试没做完（${done} / ${total} 题），但是之后音频文件重新生成过，不能继续。请开始新的测试。`;
+    }
+  }
+  show("screen-start");
+}
+
+function addButton(parent, text, cls, fn) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  if (cls) b.className = cls;
+  b.addEventListener("click", fn);
+  parent.appendChild(b);
+}
+
+function showBreak(block) {
+  stopPlayback();
+  trial = null;
+  const groups = state.design && state.plan.length / state.design.trials_per_group;
+  $("b-title").textContent = `第 ${block - 1} 组完成（共 ${groups} 组）`;
+  $("btn-continue").textContent = `开始第 ${block} 组`;
+  $("btn-continue").onclick = () => { state.breaks_seen.push(block); save(); route(); };
+  show("screen-break");
+}
+
+function showTrial(i) {
+  stopPlayback();
+  const spec = state.plan[i];
+  const ga = groupAudio[spec.group_id];
+  player.buffers = { A: ga.bufs[spec.a_model], B: ga.bufs[spec.b_model], X: ga.bufs[spec.x_model] };
+  player.dur = ga.dur;
+  if (loopGroup !== spec.group_id) { player.ls = 0; player.le = ga.dur; loopGroup = spec.group_id; }
+  player.cursor = player.ls;
+  player.lastLabel = null;
+  trial = { index: i, spec, heard: { A: false, B: false, X: false }, plays: { A: 0, B: 0, X: 0 },
+            answer: null, started: isoNow(), t0: performance.now() };
+  $("note").value = "";
+
+  const n = state.design.trials_per_group, groups = state.plan.length / n, total = state.plan.length;
+  $("t-where").textContent = `第 ${spec.block} 组（共 ${groups} 组） · 第 ${spec.trial_in_group} 题（共 ${n} 题）`;
+  $("t-total").textContent = `总进度 ${i} / ${total}`;
+  $("t-bar").style.width = `${100 * i / total}%`;
+  const last = i === total - 1, lastInGroup = spec.trial_in_group === n;
+  $("btn-next").textContent = last ? "确认，查看结果" : (lastInGroup ? "确认，完成这一组" : "确认，下一题");
+  show("screen-trial");
+  resizeCanvas();
+  renderTrial();
+}
+
+function allHeard() { return trial && trial.heard.A && trial.heard.B && trial.heard.X; }
+
+function renderTrial() {
+  if (!trial) return;
+  for (const b of document.querySelectorAll(".play")) {
+    const L = b.dataset.label, on = player.label === L;
+    b.classList.toggle("playing", on);
+    b.querySelector(".state").textContent = on ? "❚❚ 暂停" : "▶ 播放";
+    const h = b.querySelector(".heard");
+    h.textContent = trial.heard[L] ? "✓ 已听" : "未听";
+    h.classList.toggle("yes", trial.heard[L]);
+  }
+  const missing = ["A", "B", "X"].filter((L) => !trial.heard[L]);
+  for (const c of document.querySelectorAll(".choice")) {
+    c.disabled = missing.length > 0;
+    c.classList.toggle("selected", trial.answer === c.dataset.answer);
+  }
+  $("t-hint").textContent = missing.length ? `请先听一遍：${missing.join("、")}` :
+    (trial.answer ? "可以写一句备注，然后确认。" : "请选择一个答案。听不出来也要选一个。");
+  $("btn-next").disabled = !(trial.answer && missing.length === 0);
+  $("btn-pause").textContent = playing() ? "❚❚ 暂停" : "▶ 继续";
+  $("btn-pause").disabled = !playing() && !player.lastLabel;
+  const full = player.ls <= 0 && player.le >= player.dur;
+  $("w-loop").textContent = full ? "播放范围：整段" : `播放范围：${player.ls.toFixed(2)}–${player.le.toFixed(2)} s`;
+  $("btn-full").disabled = full;
+  $("w-time").textContent = `${nowPos().toFixed(2)} s`;
+  draw();
+}
+
+function confirmAnswer() {
+  if (!trial || !trial.answer || !allHeard()) return;
+  stopPlayback();
+  const s = trial.spec;
+  const g = state.audio.groups.find((x) => x.id === s.group_id);
+  state.answers.push({
+    index: trial.index + 1, block: s.block, group_id: s.group_id, source: g.source, target_kbps: g.target_kbps,
+    trial_in_group: s.trial_in_group, a_model: s.a_model, b_model: s.b_model, x: s.x, x_model: s.x_model,
+    answer: trial.answer, correct: trial.answer === s.x, note: $("note").value.trim(),
+    plays: { ...trial.plays }, range_s: [round(player.ls, 2), round(player.le, 2)],
+    started: trial.started, answered: isoNow(), seconds: round((performance.now() - trial.t0) / 1000, 1),
+  });
+  if (state.answers.length === state.plan.length) state.finished = isoNow();
+  trial = null;
+  save();
+  route();
+}
+
+// ---- Results ------------------------------------------------------------------
+function groupResults(st) {
+  const ids = [];
+  for (const p of st.plan) if (!ids.includes(p.group_id)) ids.push(p.group_id);
+  return ids.map((id) => {
+    const g = st.audio.groups.find((x) => x.id === id);
+    const plan = st.plan.filter((p) => p.group_id === id);
+    const ans = st.answers.filter((a) => a.group_id === id);
+    const n = ans.length, k = ans.filter((a) => a.correct).length, p = binomP(k, n);
+    return { id, source: g.source, target_kbps: g.target_kbps, block: plan[0].block,
+             a_model: plan[0].a_model, b_model: plan[0].b_model,
+             n, correct: k, p_one_sided: round(p, 6), heard_difference: p < st.design.alpha };
+  });
+}
+
+function showResult() {
+  stopPlayback();
+  trial = null;
+  const res = groupResults(state);
+  const alpha = state.design.alpha, n = state.design.trials_per_group;
+  const need = minCorrect(n, alpha);
+  let html = `<thead><tr><th>顺序</th><th>音源</th><th class="num">码率</th><th class="num">答对</th>` +
+             `<th class="num">p 值</th><th>结论</th></tr></thead><tbody>`;
+  for (const r of res) {
+    html += `<tr><td>第 ${r.block} 组</td><td>${esc(sourceName(r.source))}</td><td class="num">${r.target_kbps} kb/s</td>` +
+            `<td class="num"><b>${r.correct}</b> / ${r.n}</td><td class="num">${fmtP(r.p_one_sided)}</td>` +
+            `<td>${r.heard_difference ? '<span class="tag yes">能听出差别</span>' : '<span class="tag no">没有证据表明能听出差别</span>'}</td></tr>`;
+  }
+  $("r-table").innerHTML = html + "</tbody>";
+  $("r-explain").textContent =
+    `p 值：假设其实听不出差别、每题都是猜（猜对的机会是 50%），答对这么多或更多的概率（单侧精确二项检验）。` +
+    `p < ${alpha} 时认为能听出差别；每组 ${n} 题，至少要答对 ${need} 题。` +
+    `“没有证据表明能听出差别”不等于“一定没有差别”。`;
+
+  let d = "";
+  for (const r of res) {
+    const name = (m) => (m === "baseline" ? "基础版 baseline" : "改进版 improved");
+    d += `<h3>第 ${r.block} 组：${esc(sourceName(r.source))} ${r.target_kbps} kb/s（A = ${name(r.a_model)}，B = ${name(r.b_model)}）</h3>`;
+    d += `<div class="table-scroll"><table><thead><tr><th class="num">题</th><th>X 实际是</th><th>你的选择</th><th>对错</th>` +
+         `<th class="num">播放 A/B/X</th><th class="num">用时</th><th class="note-cell">备注</th></tr></thead><tbody>`;
+    for (const a of state.answers.filter((x) => x.group_id === r.id)) {
+      d += `<tr><td class="num">${a.trial_in_group}</td><td>${a.x}（${a.x_model}）</td><td>X = ${a.answer}</td>` +
+           `<td>${a.correct ? '<span class="ok">对</span>' : '<span class="wrong">错</span>'}</td>` +
+           `<td class="num">${a.plays.A}/${a.plays.B}/${a.plays.X}</td><td class="num">${a.seconds} s</td>` +
+           `<td class="note-cell">${esc(a.note || "")}</td></tr>`;
+    }
+    d += "</tbody></table></div>";
+  }
+  $("r-details").innerHTML = d;
+  $("r-file").textContent = "";
+  show("screen-result");
+}
+
+function resultObject() {
+  const res = groupResults(state);
+  return {
+    format: RESULT_FORMAT,
+    started: state.started,
+    finished: state.finished,
+    equipment: state.equipment,
+    design: {
+      trials_per_group: state.design.trials_per_group,
+      alpha: state.design.alpha,
+      test: "exact binomial test, one-sided, chance 0.5",
+      group_order: res.map((r) => r.id),
+      randomization: "group order random; A/B random per group, fixed in the group; X random in each trial",
+    },
+    audio: state.audio,
+    audio_context_rate: state.audio_context_rate,
+    user_agent: navigator.userAgent,
+    groups: res,
+    trials: state.answers,
+  };
+}
+
+function download() {
+  const d = new Date(state.finished || Date.now());
+  const pad = (x) => String(x).padStart(2, "0");
+  const name = `abx_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  const blob = new Blob([JSON.stringify(resultObject(), null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  $("r-file").textContent = `已下载：${name}`;
+}
+
+// ---- Events -------------------------------------------------------------------
+for (const b of document.querySelectorAll(".play")) b.addEventListener("click", () => press(b.dataset.label));
+for (const c of document.querySelectorAll(".choice")) {
+  c.addEventListener("click", () => { if (trial && allHeard()) { trial.answer = c.dataset.answer; renderTrial(); } });
+}
+$("btn-next").addEventListener("click", confirmAnswer);
+$("btn-pause").addEventListener("click", togglePause);
+$("btn-rewind").addEventListener("click", () => { if (playing()) startLabel(player.label, player.ls); else player.cursor = player.ls; renderTrial(); });
+$("btn-full").addEventListener("click", () => setLoop(0, player.dur));
+$("opt-loop").addEventListener("change", () => { if (playing()) startLabel(player.label, nowPos()); renderTrial(); });
+$("volume").addEventListener("input", () => {
+  if (master) master.gain.setTargetAtTime($("volume").value / 100, ctx.currentTime, 0.01);
+  try { localStorage.setItem(VOLUME_KEY, $("volume").value); } catch (e) { /* nothing */ }
+});
+$("btn-new").addEventListener("click", async () => {
+  const saved = loadSaved();
+  if (saved && saved.format === STORE_KEY && saved.answers.length > 0 &&
+      !confirm("这会删除这个浏览器里保存的上一次测试记录。如果上次已经做完，请先下载 JSON。继续吗？")) return;
+  state = newState($("equipment").value.trim());
+  await ensureAudio();
+  state.audio_context_rate = ctx.sampleRate;
+  save();
+  route();
+});
+$("btn-download").addEventListener("click", download);
+$("btn-restart").addEventListener("click", () => {
+  if (!confirm("这会删除这个浏览器里保存的这次记录。请先确认已经下载了 JSON。继续吗？")) return;
+  clearSaved();
+  state = null;
+  loopGroup = null;
+  showStart();
+});
+
+document.addEventListener("keydown", (e) => {
+  if ($("screen-trial").hidden || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea") return;
+  const k = e.key.toLowerCase();
+  if (k === "a" || k === "b" || k === "x") { e.preventDefault(); press(k.toUpperCase()); }
+  else if (k === " " && tag !== "button") { e.preventDefault(); togglePause(); }
+});
+
+// ---- Start ----------------------------------------------------------------------
+try { const v = localStorage.getItem(VOLUME_KEY); if (v !== null) $("volume").value = v; } catch (e) { /* nothing */ }
+showStart();
+</script>
+</body>
+</html>

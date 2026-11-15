@@ -154,7 +154,17 @@ SNR 按能量加权，而 89–91% 的能量在 2 kHz 以下，所以看不到�
 
 ---
 
+## abx/index.html、scripts/make_abx.py 和 scripts/abx_summary.py — ABX 听音测试（2026-11-15）
+
+ABX 测试：每题听 A、B、X，A 和 B 是基础版和改进版（不显示哪个是哪个），X 随机等于其中一个，判断 X = A 还是 X = B。
+测试三组 ViSQOL 差别最明显的情况：speech 32 kb/s、harpsichord 48 kb/s、castanets 48 kb/s，每组 10 题；三组顺序随机，每组内 A/B 随机分配后不变，X 每题随机（用浏览器的 `crypto` 随机数）。
+`make_abx.py` 从 `results.csv` 的 test_wav 列找到 ViSQOL 打过分的同一批 WAV，把原始 16-bit 样本用 base64 写进 `abx/audio.js`（约 8 MB，不进 git），因为直接从硬盘打开的网页不能用 JavaScript 读别的文件，但可以加载 `<script>`；文件的 SHA-256 也写进去，之后能检查文件有没有变。
+页面做完后显示每组正确数和单侧精确二项检验 p 值，并能下载 JSON；JSON 放到 `results/abx/`，再运行 `abx_summary.py`：它重新数一遍正确数、用 scipy 重新算 p 值、检查 WAV 有没有变，写出 `results/abx.md`。
+**判断规则（测试前写好）：** p < 0.05 认为“能听出差别”，每组 10 题至少答对 9 题；用 Bonferroni 校正（0.05/3）也还是 9 题，所以结论不变。“没有证据”不等于“没有差别”。注意：speech 32 kb/s 改进版比基础版响 0.32 dB（输出不做归一化），这可能成为听辨线索，报告里要写明。
+
+---
+
 ## 待完成
 
-- 用短的听音测试（例如 ABX）确认 ViSQOL 判断明显变差的几个点：speech 32 kb/s、harpsichord 48 kb/s、castanets 48 kb/s。
+- 做 ABX 听音测试（`abx/index.html`），把 JSON 放进 `results/abx/`，运行 `scripts/abx_summary.py`，再把结果写进 `results/conclusion.md`。
 - 如果以后再改 PAM，那是看过 castanets 结果之后的修改，需要在报告里写明，并且最好换一段新的留出素材。

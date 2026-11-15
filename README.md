@@ -137,6 +137,31 @@ SNR does not show this: the improved PAM moves bits to the low bands, which hold
 most of the energy, and takes them from the 10 - 16 kHz bands. The full story is in
 `results/conclusion.md`.
 
+### Listening test (ABX)
+
+ViSQOL is a model, so the three clearest cases are checked by ear:
+speech 32 kb/s, harpsichord 48 kb/s and castanets 48 kb/s (baseline vs improved).
+In an ABX test you hear A, B and X. X is the same as A or as B, chosen at random.
+You say which one. If you are right much more often than by guessing, you can hear
+a difference.
+
+```bash
+.venv/bin/python scripts/make_abx.py      # writes abx/audio.js (about 8 MB, not in git)
+```
+
+Then open `abx/index.html` in a browser (no server needed). There are 10 trials
+per group, and the group order, A/B and X are random. File names are not shown.
+At the end the page shows the right answers and a p value for each group, and you
+can download a JSON file. Put it in `results/abx/` and run:
+
+```bash
+.venv/bin/python scripts/abx_summary.py   # writes results/abx.md
+```
+
+Rule (written before the test): one-sided exact binomial test, p < 0.05, so at least
+9 of 10 right in a group. (A binomial test asks: how likely is this many right
+answers by pure guessing?)
+
 ### Held-out file
 
 `castanets.wav` is the held-out test file. The PAM was frozen before it was
@@ -155,7 +180,8 @@ The hypothesis was written before the comparison: `results/hypothesis.md`.
 | `audio_in/` | Prepared 48 kHz mono audio (not in git) |
 | `audio_out/` | `.bin` files and decoded WAV files (not in git) |
 | `out/` | All outputs of `run_all.py`, mine and anchors (not in git) |
-| `results/` | Tables for the report |
+| `abx/` | ABX listening test page (`audio.js` is made by `scripts/make_abx.py`, not in git) |
+| `results/` | Tables for the report; `results/abx/` holds the ABX result files |
 | `figures/` | Plots for the report |
 
 ## Status
@@ -170,4 +196,5 @@ The hypothesis was written before the comparison: `results/hypothesis.md`.
 - [x] Tests and first plots
 - [x] Compare the two PAMs: SNR, segmental SNR, spectral distance, anchors
 - [x] ViSQOL scores and the conclusion (`results/conclusion.md`)
-- [ ] Short listening test (ABX) for the clearest ViSQOL differences
+- [x] ABX listening test page (`abx/index.html`)
+- [ ] Do the ABX test and add the result to `results/conclusion.md`
