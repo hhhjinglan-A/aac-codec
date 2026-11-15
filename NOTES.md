@@ -32,9 +32,17 @@ MDCT 把 2048 个时间样本变成 1024 个频率系数，帧之间重叠一半
 
 ---
 
-## 待完成的模块
+## src/codec/bands.py — 频带划分
 
-- `src/codec/bands.py`
+把 1024 个 MDCT 系数分成 49 个频带，用的是 AAC 标准里 48 kHz 长窗的 scalefactor band 表（边界从 0 到 1024）。
+同一个频带里的系数共用一个比例因子和一个比特数，这样附加信息（side info）很少。
+低频带很窄（4 个 bin ≈ 94 Hz），高频带很宽（最宽 96 个 bin），这和人耳的临界频带大致一致：低频分辨率高，高频分辨率低。
+模块还给出每个频带的中心频率（Hz）和 Bark 值（Zwicker–Terhardt 公式），PAM 和画图都会用到。
+`band_sum / band_min / band_max` 用 `reduceat` 一次算完 49 个频带，编码器和 PAM 共用，保证两个 PAM 用的是同一套频带。
+
+---
+
+## 待完成的模块
 - `src/codec/pam_baseline.py`
 - `src/codec/pam_improved.py`
 - `src/codec/quantize.py`
