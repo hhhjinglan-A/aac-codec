@@ -174,6 +174,33 @@ speech 32 kb/s 答对 2/10（p = 0.989），castanets 48 kb/s 5/10（p = 0.623�
 
 ---
 
+## docs/index.html 和 scripts/make_demo.py — 交互演示网页（2026-11-15）
+
+演示网页可以选音源和码率，在原始、基础版、改进版、AAC 对照组之间无缝切换播放（同一位置接着播，5 ms 淡入淡出），拖动时间轴时显示当前帧的输入频谱、两条掩蔽曲线和每个频带的比特数。
+`make_demo.py` 用和编码器完全相同的帧跑两个 PAM，得到每帧的频谱和掩蔽曲线；比特分配不是重新算的，而是直接从 `out/` 里真实的 `.bin` 文件读出分配码，所以网页显示的就是码流里的真实数字（我用 Python 核对过每帧总比特数）。
+为了控制大小，1024 个 bin 在对数频率轴上合并成约 170 个点（频谱取最大值保留峰值，曲线取平均功率），dB 值按 0.5 dB 一级存成 1 个字节；每个音源的数据约 0.7 MB，放在 `docs/data/`，进 git，GitHub Pages 上也能看图。
+音频（约 60 MB）写在 `docs/audio/`，不进 git，因为它来自 EBU SQAM 录音，不公开上传；没有音频时网页会提示，图仍然可以用。数据文件里不写时间戳，所以重新运行得到完全相同的文件。
+
+---
+
+## scripts/reproduce.py — 一条命令复现全部结果（2026-11-15）
+
+`reproduce.py` 按顺序运行所有步骤：准备音频 → 测试 → MDCT 检查 → 单文件码率实验 → 掩蔽曲线图 → `run_all.py`（两个 PAM、3 个文件、6 个码率加对照组）→ MATLAB 里的 ViSQOL → `add_visqol.py` → ABX 汇总 → ABX 页面音频 → 演示网页数据 → submission 文件夹。
+每一步都在单独的 Python 进程里运行，和手动运行一样；某一步失败就停下，并提示用 `--from 步骤名` 从这里继续。
+ViSQOL 只能在 MATLAB 里算，脚本会在 `$MATLAB`、PATH 和 `/Applications` 里找 MATLAB，用 `-batch` 模式运行 `visqol_eval.m`；找不到就在这一步前停下，告诉用户手动运行后用 `--from add_visqol` 继续。
+ABX 听音结果不能用命令“复现”，脚本只是从 `results/abx/*.json` 重新生成 `results/abx.md`。
+
+---
+
+## scripts/make_submission.py — 作业提交文件夹（2026-11-15）
+
+按作业的四项要求整理 `submission/`：1 音频输出（输入、两个 PAM 所有码率的 `.bin` 和解码 WAV、对照组，附表格写明实际码率和 ViSQOL）、2 掩蔽曲线图、3 评估报告（`report.md` 和它引用的图和表）、4 可复现代码。
+每次运行都先删掉旧文件夹再重新复制，所以内容总是和项目一致；它只复制已有文件，不重新计算任何结果。
+`submission/` 不进 git，因为里面有 EBU 音频，而且其他内容在仓库里都已经有了。
+castanets 是留出素材，`plot_pam_compare.py` 不允许用它画 PAM 对比图，所以掩蔽曲线图只用 harpsichord 和 speech（都取第 94 帧，t = 2.0 s）；castanets 的曲线可以在演示网页里看。
+
+---
+
 ## 待完成
 
 - 如果以后再改 PAM，那是看过 castanets 结果之后的修改，需要在报告里写明，并且最好换一段新的留出素材。

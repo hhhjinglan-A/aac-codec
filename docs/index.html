@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAM Codec Demo</title>
+<meta name="description" content="An AAC-style audio codec written in Python: listen to the original, two psychoacoustic models and an AAC anchor, and see the masking curves and bit allocation of every frame.">
+<style>
+/* ---- Design tokens (light) ---- */
+:root {
+  color-scheme: light;
+  --bg: #f7f6f3;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #7d7a73;
+  --line: #e4e3df;
+  --grid: #ecebe7;
+  --chip: #f0efec;
+  --baseline: #2a78d6;
+  --improved: #eb6834;
+  --anchor: #1baf7a;
+  --original: #52514e;
+  --spectrum: #a3a29c;
+  --ath: #52514e;
+  --level: #c9c7c0;
+  --level-past: #9c9a93;
+  --head: #0b0b0b;
+  --focus: #2a78d6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 2px 8px rgba(0, 0, 0, .04);
+}
+/* ---- Dark: own steps, not an automatic flip ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #8f8c85;
+    --line: #34332f;
+    --grid: #262624;
+    --chip: #262624;
+    --baseline: #3987e5;
+    --improved: #d95926;
+    --anchor: #199e70;
+    --original: #c3c2b7;
+    --spectrum: #6d6c66;
+    --ath: #a9a79f;
+    --level: #3a3936;
+    --level-past: #5d5b56;
+    --head: #f0efec;
+    --focus: #3987e5;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8c85;
+  --line: #34332f; --grid: #262624; --chip: #262624; --baseline: #3987e5; --improved: #d95926;
+  --anchor: #199e70; --original: #c3c2b7; --spectrum: #6d6c66; --ath: #a9a79f; --level: #3a3936;
+  --level-past: #5d5b56; --head: #f0efec; --focus: #3987e5; --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+p { margin: 0; }
+.lede { color: var(--ink-2); max-width: 760px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 18px 20px; margin-top: 16px;
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); min-width: 64px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--chip); padding: 3px; border-radius: 9px; }
+.seg button {
+  font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink-2);
+  padding: 5px 12px; border-radius: 7px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tag { font-size: 12px; color: var(--muted); }
+.badge[hidden] { display: none; }
+.badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--ink-2); }
+
+/* Version buttons */
+.versions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.ver {
+  font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px 10px 14px; position: relative; min-height: 74px;
+}
+.ver::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 3px 3px 0; background: var(--c); }
+.ver .name { font-weight: 600; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.ver .key { font-size: 12px; color: var(--muted); font-weight: 400; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.ver .meta { font-size: 13px; color: var(--ink-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ver[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.ver:disabled { cursor: not-allowed; opacity: .45; }
+.ver[data-v="original"] { --c: var(--original); }
+.ver[data-v="baseline"] { --c: var(--baseline); }
+.ver[data-v="improved"] { --c: var(--improved); }
+.ver[data-v="aac"] { --c: var(--anchor); }
+
+/* Transport + time line */
+.transport { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.play {
+  font: inherit; font-weight: 600; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--head); color: var(--surface); padding: 8px 18px; min-width: 96px;
+}
+.play:disabled { opacity: .4; cursor: not-allowed; }
+.time { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 14px; }
+.transport label { font-size: 14px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.transport input[type=range] { width: 110px; }
+.timeline-wrap { position: relative; margin-top: 12px; }
+#timeline { display: block; width: 100%; height: 64px; cursor: ew-resize; touch-action: none; border-radius: 6px; }
+.notice { margin-top: 12px; font-size: 14px; color: var(--ink-2); background: var(--chip); border-radius: 8px; padding: 10px 12px; }
+.notice[hidden] { display: none; }
+
+/* Charts */
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.frameinfo { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 4px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 0; border-top: 2px solid var(--c); display: inline-block; }
+.sw.thin { border-top-width: 1px; }
+.sw.dash { border-top-style: dashed; }
+.sw.box { height: 10px; border: 0; background: var(--c); border-radius: 2px; width: 12px; }
+.chart { position: relative; }
+.chart canvas { display: block; width: 100%; }
+#spec { height: 320px; }
+#bits { height: 190px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 2; min-width: 150px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 8px 10px; font-size: 13px; line-height: 1.45;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.tip[hidden] { display: none; }
+.tip b { font-weight: 600; }
+.tip .k { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 6px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:last-child { color: var(--ink-2); }
+.subhead { margin-top: 18px; }
+.totals { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+.tablewrap { max-height: 320px; overflow: auto; }
+
+.help { font-size: 14px; color: var(--ink-2); }
+.help h2 { color: var(--ink); margin-bottom: 6px; }
+.help ul { margin: 6px 0 0; padding-left: 20px; }
+.help li { margin: 3px 0; }
+footer { margin-top: 20px; font-size: 13px; color: var(--muted); }
+kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+#error { display: none; }
+
+@media (max-width: 720px) {
+  .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #spec { height: 260px; }
+  #bits { height: 170px; }
+  h1 { font-size: 22px; }
+  .card { padding: 14px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Perceptual audio codec: two psychoacoustic models</h1>
+    <p class="lede">An AAC-style codec written from scratch in Python. Pick a file and a bit rate,
+      then switch between the original, my codec with the <b>baseline</b> or the <b>improved</b>
+      psychoacoustic model (PAM), and the ffmpeg AAC anchor. Move along the time line to see
+      the spectrum, the two masking curves and the bits that each band got in that frame.</p>
+  </header>
+
+  <div class="card" id="error"><p>The data files are missing. Run <code>.venv/bin/python scripts/make_demo.py</code> and open this page again.</p></div>
+
+  <section class="card" id="controls" aria-label="Choose what to play">
+    <div class="row">
+      <span class="label">File</span>
+      <div class="seg" id="sources" role="group" aria-label="Audio file"></div>
+      <span class="badge" id="heldout" hidden>held-out test file</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="label">Rate</span>
+      <div class="seg" id="rates" role="group" aria-label="Target bit rate"></div>
+      <span class="tag">target kb/s (no compression: 768 kb/s)</span>
+    </div>
+
+    <div class="versions" id="versions" role="group" aria-label="Version to play"></div>
+
+    <div class="transport">
+      <button class="play" id="play" type="button">Play</button>
+      <span class="time" id="time">0.00 / 10.00 s</span>
+      <label><input type="checkbox" id="loop" checked> Loop</label>
+      <label>Volume <input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></label>
+      <span class="tag">Keys: <kbd>1</kbd>–<kbd>4</kbd> version, <kbd>Space</kbd> play, <kbd>←</kbd> <kbd>→</kbd> one frame</span>
+    </div>
+    <div class="timeline-wrap">
+      <canvas id="timeline" role="slider" tabindex="0" aria-label="Time line: drag to move" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></canvas>
+    </div>
+    <p class="notice" id="noaudio" hidden></p>
+  </section>
+
+  <section class="card" aria-label="Spectrum and masking curves of the current frame">
+    <div class="chart-head">
+      <h2>Spectrum and masking curves</h2>
+      <span class="frameinfo" id="frameinfo"></span>
+    </div>
+    <div class="legend">
+      <span><i class="sw thin" style="--c:var(--spectrum)"></i>Input spectrum</span>
+      <span><i class="sw" style="--c:var(--baseline)"></i>Baseline masking curve</span>
+      <span><i class="sw" style="--c:var(--improved)"></i>Improved masking curve</span>
+      <span><i class="sw dash" style="--c:var(--ath)"></i>Threshold in quiet</span>
+    </div>
+    <div class="chart" id="spec-wrap">
+      <canvas id="spec" aria-label="Spectrum and masking curves, dB SPL against frequency"></canvas>
+      <div class="tip" id="spec-tip" hidden></div>
+    </div>
+
+    <div class="chart-head subhead">
+      <h2>Bits per coefficient in each band</h2>
+      <span class="totals" id="totals"></span>
+    </div>
+    <div class="legend">
+      <span><i class="sw box" style="--c:var(--baseline)"></i>Baseline PAM</span>
+      <span><i class="sw box" style="--c:var(--improved)"></i>Improved PAM</span>
+      <span class="tag">read from the real .bin files at this rate</span>
+    </div>
+    <div class="chart" id="bits-wrap">
+      <canvas id="bits" aria-label="Bits per coefficient in each of the 49 bands, baseline and improved"></canvas>
+      <div class="tip" id="bits-tip" hidden></div>
+    </div>
+
+    <details id="numbers">
+      <summary>Numbers for this frame (all 49 bands)</summary>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Band</th><th>Hz</th><th>Width (bins)</th><th>Baseline bits</th><th>Improved bits</th></tr></thead>
+        <tbody id="numbers-body"></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section class="card help">
+    <h2>How to read this page</h2>
+    <ul>
+      <li>The <b>masking curve</b> is the noise level that the PAM thinks the ear can not hear. Each band may get
+        quantization noise up to the lowest point of the curve in that band. Where the spectrum is far above the curve,
+        the band needs more bits.</li>
+      <li>Both PAMs use the same codec and the same number of bits. The PAM only decides <i>which bands</i> get the bits.</li>
+      <li>The improved PAM splits maskers into tones and noise (in the style of MPEG-1 Model 1). In my tests it moved bits
+        from the 10–16 kHz bands to lower bands. ViSQOL says this made it worse at 32–64 kb/s, and in a small ABX test
+        I could not hear a difference.</li>
+      <li>A frame is 2048 samples (about 43 ms); a new frame starts every 1024 samples (about 21 ms).
+        0 dB SPL is the threshold of hearing; a full-scale sine is set to 96 dB SPL.</li>
+      <li>The AAC anchor (ffmpeg's built-in encoder) is only for comparison. It is not part of my codec, and it exists only at 64, 96 and 128 kb/s.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Audio: 10-second excerpts of EBU SQAM test recordings, 48 kHz mono. The pictures are made from the real encoder
+    data by <code>scripts/make_demo.py</code>.
+  </footer>
+</main>
+
+<script src="data/meta.js"></script>
+<script>
+"use strict";
+// ---- Setup ---------------------------------------------------------------------------
+const META = window.DEMO_META;
+const $ = (id) => document.getElementById(id);
+const VERSIONS = [
+  { id: "original", name: "Original", key: "1" },
+  { id: "baseline", name: "Baseline PAM", key: "2" },
+  { id: "improved", name: "Improved PAM", key: "3" },
+  { id: "aac", name: "AAC anchor", key: "4" },
+];
+const F_MIN = 20, F_MAX = 24000;
+const DB_LO = -20, DB_HI = 100;          // values above 100 dB SPL go off the top
+const FADE_S = 0.005;
+
+const state = { source: "harpsichord", rate: 48, version: "improved", pos: 0, hoverSpec: null, hoverBand: null };
+const cache = { data: {}, pcm: {} };        // decoded data per source; Float32 audio per "stem/version"
+const player = { ctx: null, master: null, src: null, gain: null, t0: 0, off0: 0, dur: 10, buffer: null };
+let audioOk = true, raf = 0, dragging = false, resumeAfterDrag = false;
+
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function fmtHz(f) { return f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${Math.round(f)} Hz`; }
+function b64bytes(s) {
+  const bin = atob(s), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function pcm16ToFloat(s) {
+  const u = b64bytes(s), n = u.length >> 1, out = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 2) {
+    let v = u[j] | (u[j + 1] << 8);
+    if (v >= 0x8000) v -= 0x10000;
+    out[i] = v / 32768;
+  }
+  return out;
+}
+
+// <script> tags work from file:// too (fetch does not).
+const scripts = new Map();
+function loadScript(src) {
+  if (scripts.has(src)) return scripts.get(src);
+  const p = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => { scripts.delete(src); s.remove(); reject(new Error(`could not load ${src}`)); };
+    document.head.appendChild(s);
+  });
+  scripts.set(src, p);
+  return p;
+}
+
+// ---- Data ----------------------------------------------------------------------------
+async function getData(source) {
+  if (cache.data[source]) return cache.data[source];
+  await loadScript(`data/${source}.js`);
+  const raw = window.DEMO_DATA[source];
+  const d = {
+    raw, frames: raw.num_frames, dur: raw.num_samples / META.sample_rate,
+    spectrum: b64bytes(raw.spectrum),
+    thr: { baseline: b64bytes(raw.threshold.baseline), improved: b64bytes(raw.threshold.improved) },
+    alloc: {}, bitsMax: {},
+  };
+  for (const r of META.rates) {
+    d.alloc[r] = {};
+    let mx = 4;
+    for (const m of META.models) {
+      d.alloc[r][m] = b64bytes(raw.alloc[r][m]);
+      for (const v of d.alloc[r][m]) if (v > mx) mx = v;
+    }
+    d.bitsMax[r] = mx;
+  }
+  cache.data[source] = d;
+  return d;
+}
+
+function stemFor(version) {
+  return version === "original" ? `${state.source}_original` : `${state.source}_${state.rate}k`;
+}
+
+// Float32 samples of one version (null if the audio files are not there).
+async function getPcm(version) {
+  const stem = stemFor(version), key = `${stem}/${version}`;
+  if (cache.pcm[key]) return cache.pcm[key];
+  try { await loadScript(`audio/${stem}.js`); } catch (e) { return null; }
+  const entry = window.DEMO_AUDIO && window.DEMO_AUDIO[stem];
+  if (!entry || !entry[version]) return null;
+  cache.pcm[key] = pcm16ToFloat(entry[version]);
+  delete entry[version];                     // free the base64 text
+  return cache.pcm[key];
+}
+
+function aacHere() { return META.anchor_rates.includes(state.rate); }
+
+// ---- Audio ---------------------------------------------------------------------------
+function ensureContext() {
+  if (player.ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { player.ctx = new AC({ sampleRate: META.sample_rate }); } catch (e) { player.ctx = new AC(); }
+  player.master = player.ctx.createGain();
+  player.master.gain.value = $("volume").value / 100;
+  player.master.connect(player.ctx.destination);
+}
+
+function playing() { return player.src !== null; }
+
+function nowPos() {
+  if (!player.src) return state.pos;
+  let p = player.off0 + (player.ctx.currentTime - player.t0);
+  if ($("loop").checked) p = p % player.dur; else p = Math.min(p, player.dur);
+  return p;
+}
+
+function stopSource() {
+  if (!player.src) return;
+  state.pos = nowPos();
+  const t = player.ctx.currentTime, g = player.gain, s = player.src;
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(g.gain.value, t);
+  g.gain.linearRampToValueAtTime(0, t + FADE_S);
+  s.onended = null;
+  s.stop(t + FADE_S + 0.005);
+  player.src = null; player.gain = null;
+}
+
+function makeBuffer(pcm) {
+  const buf = player.ctx.createBuffer(1, pcm.length, META.sample_rate);
+  buf.copyToChannel(pcm, 0);
+  return buf;
+}
+
+const buffers = {};
+function bufferFor(version, pcm) {
+  const key = `${stemFor(version)}/${version}`;
+  if (!buffers[key]) buffers[key] = makeBuffer(pcm);
+  return buffers[key];
+}
+
+// Start the chosen version at position `at` (seconds). The old one fades out.
+async function startAt(at) {
+  ensureContext();
+  if (player.ctx.state === "suspended") await player.ctx.resume();
+  const version = state.version;
+  const pcm = await getPcm(version);
+  if (!pcm) { setAudioOk(false); stopSource(); render(); return; }
+  setAudioOk(true);
+  if (version !== state.version) return;      // the user changed it while loading
+  stopSource();
+  const buf = bufferFor(version, pcm);
+  player.dur = buf.duration;
+  let off = clamp(at, 0, player.dur);
+  if (off > player.dur - 0.02) off = 0;
+  const src = player.ctx.createBufferSource();
+  src.buffer = buf;
+  const g = player.ctx.createGain();
+  src.connect(g); g.connect(player.master);
+  const t = player.ctx.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(1, t + FADE_S);
+  if ($("loop").checked) { src.loop = true; src.loopStart = 0; src.loopEnd = player.dur; src.start(t, off); }
+  else src.start(t, off);
+  src.onended = () => {
+    if (player.src === src) { player.src = null; player.gain = null; state.pos = 0; render(); }
+  };
+  Object.assign(player, { src, gain: g, t0: t, off0: off });
+  animate();
+  render();
+}
+
+async function togglePlay() {
+  if (playing()) { stopSource(); render(); }
+  else await startAt(state.pos);
+}
+
+function setAudioOk(ok) {
+  audioOk = ok;
+  const n = $("noaudio");
+  n.hidden = ok;
+  if (!ok) {
+    n.textContent = "Sound is not available here. The audio comes from the EBU SQAM test recordings, so it is not in "
+      + "the public repository. To listen, put the recordings in audio_raw/ and run "
+      + "scripts/reproduce.py (or scripts/make_demo.py after run_all.py), then open docs/index.html "
+      + "from your own copy. The pictures work without sound.";
+  }
+  $("play").disabled = !ok;
+}
+
+function animate() {
+  if (raf) return;
+  const step = () => {
+    state.pos = nowPos();
+    render();
+    raf = playing() ? requestAnimationFrame(step) : 0;
+  };
+  raf = requestAnimationFrame(step);
+}
+
+// ---- Choosing ------------------------------------------------------------------------
+async function choose(change) {
+  const wasPlaying = playing();
+  const pos = nowPos();
+  if (wasPlaying && (change.source || change.rate)) stopSource();
+  Object.assign(state, change);
+  if (state.version === "aac" && !aacHere()) state.version = "original";
+  state.pos = pos;
+  buildButtons();
+  await getData(state.source);
+  buildButtons();                                   // again, now with the ViSQOL numbers
+  lastKey = "";
+  render();
+  if (wasPlaying) await startAt(pos);
+  else probeAudio();
+}
+
+async function setVersion(v) {
+  if (v === "aac" && !aacHere()) return;
+  state.version = v;
+  buildButtons();
+  if (playing()) await startAt(nowPos());
+  else render();
+}
+
+// Check once if the audio files exist, so the page can say so before Play.
+async function probeAudio() {
+  const pcm = await getPcm(state.version);
+  setAudioOk(pcm !== null);
+}
+
+// ---- Buttons -------------------------------------------------------------------------
+function buildButtons() {
+  const s = $("sources");
+  s.innerHTML = "";
+  for (const src of META.sources) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = src.id;
+    b.setAttribute("aria-pressed", String(src.id === state.source));
+    b.onclick = () => choose({ source: src.id });
+    s.appendChild(b);
+  }
+  $("heldout").hidden = !META.sources.find((x) => x.id === state.source).held_out;
+
+  const r = $("rates");
+  r.innerHTML = "";
+  for (const k of META.rates) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = k;
+    b.setAttribute("aria-pressed", String(k === state.rate));
+    b.onclick = () => choose({ rate: k });
+    r.appendChild(b);
+  }
+
+  const v = $("versions");
+  v.innerHTML = "";
+  const res = cache.data[state.source] ? cache.data[state.source].raw.results[state.rate] : null;
+  for (const ver of VERSIONS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ver";
+    b.dataset.v = ver.id;
+    b.setAttribute("aria-pressed", String(ver.id === state.version));
+    let meta = "";
+    if (ver.id === "original") meta = "reference · 768 kb/s";
+    else if (ver.id === "aac" && !aacHere()) { meta = "only at 64, 96, 128 kb/s"; b.disabled = true; }
+    else if (res && res[ver.id]) {
+      const x = res[ver.id];
+      meta = `ViSQOL ${x.visqol == null ? "–" : x.visqol.toFixed(2)} · ${x.actual_kbps.toFixed(1)} kb/s`;
+    }
+    b.innerHTML = `<span class="name">${ver.name}<span class="key">${ver.key}</span></span><span class="meta">${meta}</span>`;
+    b.onclick = () => setVersion(ver.id);
+    v.appendChild(b);
+  }
+}
+
+// ---- Drawing helpers -----------------------------------------------------------------
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+const PAD = { l: 46, r: 12, t: 10, b: 26 };
+const LOG_MIN = Math.log10(F_MIN), LOG_MAX = Math.log10(F_MAX);
+function xOf(f, w) { return PAD.l + (Math.log10(clamp(f, F_MIN, F_MAX)) - LOG_MIN) / (LOG_MAX - LOG_MIN) * (w - PAD.l - PAD.r); }
+function fOf(x, w) { return 10 ** (LOG_MIN + (x - PAD.l) / (w - PAD.l - PAD.r) * (LOG_MAX - LOG_MIN)); }
+const F_TICKS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+
+function drawFreqAxis(g, w, h) {
+  g.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  g.fillStyle = css("--muted");
+  g.textAlign = "center"; g.textBaseline = "top";
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  for (const f of F_TICKS) {
+    const x = Math.round(xOf(f, w)) + 0.5;
+    g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, h - PAD.b); g.stroke();
+    if (w < 480 && (f === 50 || f === 200 || f === 2000)) continue;
+    g.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, h - PAD.b + 6);
+  }
+}
+
+function frameIndex(d) { return clamp(Math.round(state.pos * META.sample_rate / META.hop), 0, d.frames - 1); }
+
+// ---- Time line -----------------------------------------------------------------------
+function drawTimeline(d) {
+  const { g, w, h } = setupCanvas($("timeline"));
+  const lv = d.raw.level_dbfs, n = lv.length, frac = state.pos / d.dur;
+  const bw = w / n;
+  for (let i = 0; i < n; i++) {
+    const a = clamp((lv[i] + 60) / 60, 0.02, 1);         // -60 .. 0 dBFS
+    const bh = a * (h - 8);
+    g.fillStyle = (i + 0.5) / n <= frac ? css("--level-past") : css("--level");
+    g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - (bw > 3 ? 1 : 0)), bh);
+  }
+  const x = Math.round(frac * w);
+  g.fillStyle = css("--head");
+  g.fillRect(x - 1, 0, 2, h);
+  g.beginPath(); g.arc(x, 4, 4, 0, Math.PI * 2); g.fill();
+  const tl = $("timeline");
+  tl.setAttribute("aria-valuenow", state.pos.toFixed(2));
+  tl.setAttribute("aria-valuetext", `${state.pos.toFixed(2)} seconds`);
+}
+
+// ---- Spectrum chart ------------------------------------------------------------------
+function yDb(db, h) { return PAD.t + (DB_HI - clamp(db, DB_LO - 5, DB_HI + 5)) / (DB_HI - DB_LO) * (h - PAD.t - PAD.b); }
+function dbAt(bytes, t, i) { return META.db_min + bytes[t * META.freqs_hz.length + i] * META.db_step; }
+
+function drawSpec(d, t) {
+  const cv = $("spec");
+  const { g, w, h } = setupCanvas(cv);
+  const F = META.freqs_hz, G = F.length;
+  // grid + axes
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  g.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  g.fillStyle = css("--muted"); g.textAlign = "right"; g.textBaseline = "middle";
+  for (let db = 0; db <= 100; db += 20) {
+    const y = Math.round(yDb(db, h)) + 0.5;
+    g.beginPath(); g.moveTo(PAD.l, y); g.lineTo(w - PAD.r, y); g.stroke();
+    g.fillText(`${db}`, PAD.l - 6, y);
+  }
+  drawFreqAxis(g, w, h);
+  g.save();
+  g.translate(12, PAD.t + (h - PAD.t - PAD.b) / 2); g.rotate(-Math.PI / 2);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("dB SPL", 0, 0);
+  g.restore();
+
+  g.save();
+  g.beginPath(); g.rect(PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b); g.clip();
+  const line = (vals, color, width, dash) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.lineJoin = "round";
+    g.beginPath();
+    for (let i = 0; i < G; i++) {
+      const x = xOf(F[i], w), y = yDb(vals(i), h);
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke(); g.setLineDash([]);
+  };
+  line((i) => META.ath_db[i], css("--ath"), 1.25, [4, 4]);
+  line((i) => dbAt(d.spectrum, t, i), css("--spectrum"), 1);
+  line((i) => dbAt(d.thr.baseline, t, i), css("--baseline"), 2);
+  line((i) => dbAt(d.thr.improved, t, i), css("--improved"), 2);
+
+  // hover crosshair
+  const hv = state.hoverSpec;
+  if (hv !== null) {
+    const x = Math.round(xOf(F[hv], w)) + 0.5;
+    g.strokeStyle = css("--ink-2"); g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, h - PAD.b); g.stroke(); g.setLineDash([]);
+    const ring = (db, color) => {
+      const y = yDb(db, h);
+      g.fillStyle = color; g.strokeStyle = css("--surface"); g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+    };
+    ring(dbAt(d.spectrum, t, hv), css("--spectrum"));
+    ring(dbAt(d.thr.baseline, t, hv), css("--baseline"));
+    ring(dbAt(d.thr.improved, t, hv), css("--improved"));
+  }
+  g.restore();
+}
+
+function specTip(d, t) {
+  const tip = $("spec-tip"), hv = state.hoverSpec;
+  if (hv === null) { tip.hidden = true; return; }
+  const F = META.freqs_hz;
+  const rows = [
+    ["--spectrum", "Spectrum", dbAt(d.spectrum, t, hv)],
+    ["--baseline", "Baseline curve", dbAt(d.thr.baseline, t, hv)],
+    ["--improved", "Improved curve", dbAt(d.thr.improved, t, hv)],
+    ["--ath", "Threshold in quiet", META.ath_db[hv]],
+  ];
+  tip.innerHTML = `<b>${fmtHz(F[hv])}</b>` + rows.map(([c, n, v]) =>
+    `<div class="r"><span><i class="k" style="--c:var(${c})"></i>${n}</span><span>${v >= 107.5 ? "&gt; 107" : v.toFixed(1)} dB</span></div>`).join("");
+  tip.hidden = false;
+  placeTip(tip, $("spec"), xOf(F[hv], $("spec").clientWidth));
+}
+
+function placeTip(tip, cv, x) {
+  const w = cv.clientWidth, tw = tip.offsetWidth;
+  let left = x + 14;
+  if (left + tw > w) left = x - 14 - tw;
+  tip.style.left = `${clamp(left, 0, Math.max(0, w - tw))}px`;
+  tip.style.top = "12px";
+}
+
+// ---- Bits chart ----------------------------------------------------------------------
+function drawBits(d, t) {
+  const cv = $("bits");
+  const { g, w, h } = setupCanvas(cv);
+  const E = META.band_edges_hz, B = E.length - 1;
+  const mx = d.bitsMax[state.rate];
+  const yB = (v) => PAD.t + (1 - v / mx) * (h - PAD.t - PAD.b);
+  g.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  g.fillStyle = css("--muted"); g.textAlign = "right"; g.textBaseline = "middle";
+  const step = mx > 10 ? 4 : 2;
+  for (let v = 0; v <= mx; v += step) {
+    const y = Math.round(yB(v)) + 0.5;
+    g.beginPath(); g.moveTo(PAD.l, y); g.lineTo(w - PAD.r, y); g.stroke();
+    g.fillText(`${v}`, PAD.l - 6, y);
+  }
+  drawFreqAxis(g, w, h);
+  g.save();
+  g.translate(12, PAD.t + (h - PAD.t - PAD.b) / 2); g.rotate(-Math.PI / 2);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("bits", 0, 0);
+  g.restore();
+
+  const a = d.alloc[state.rate];
+  const base = yB(0);
+  for (let b = 0; b < B; b++) {
+    const x0 = xOf(Math.max(E[b], F_MIN), w), x1 = xOf(E[b + 1], w), xm = (x0 + x1) / 2;
+    const hl = state.hoverBand === b;
+    if (hl) { g.fillStyle = css("--chip"); g.fillRect(x0, PAD.t, x1 - x0, h - PAD.t - PAD.b); }
+    const pair = [["baseline", x0 + 1, xm - 1], ["improved", xm + 1, x1 - 1]];
+    for (const [m, l, r] of pair) {
+      const v = a[m][t * B + b];
+      if (!v) continue;
+      const top = yB(v), bw = Math.max(1, r - l);
+      g.fillStyle = css(`--${m}`);
+      const rad = Math.min(3, bw / 2, base - top);
+      g.beginPath();                      // rounded top, flat on the base line
+      g.moveTo(l, base); g.lineTo(l, top + rad);
+      g.quadraticCurveTo(l, top, l + rad, top);
+      g.lineTo(l + bw - rad, top);
+      g.quadraticCurveTo(l + bw, top, l + bw, top + rad);
+      g.lineTo(l + bw, base); g.closePath(); g.fill();
+    }
+  }
+  g.strokeStyle = css("--ink-2"); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(PAD.l, Math.round(base) + 0.5); g.lineTo(w - PAD.r, Math.round(base) + 0.5); g.stroke();
+}
+
+function frameBits(d, m, t) {
+  const B = META.band_width.length, a = d.alloc[state.rate][m];
+  let total = B * 4;                               // allocation codes
+  for (let b = 0; b < B; b++) { const v = a[t * B + b]; if (v) total += 6 + v * META.band_width[b]; }
+  return total;
+}
+
+function bitsTip(d, t) {
+  const tip = $("bits-tip"), b = state.hoverBand;
+  if (b === null) { tip.hidden = true; return; }
+  const E = META.band_edges_hz, B = E.length - 1, a = d.alloc[state.rate];
+  const wid = META.band_width[b];
+  const row = (m, name) => {
+    const v = a[m][t * B + b];
+    return `<div class="r"><span><i class="k" style="--c:var(--${m})"></i>${name}</span><span>${v} bits/coef · ${v ? v * wid + 6 : 0} bits</span></div>`;
+  };
+  tip.innerHTML = `<b>Band ${b + 1}</b> · ${fmtHz(E[b])} – ${fmtHz(E[b + 1])} · ${wid} coefficients`
+    + row("baseline", "Baseline") + row("improved", "Improved");
+  tip.hidden = false;
+  placeTip(tip, $("bits"), xOf(Math.sqrt(Math.max(E[b], F_MIN) * E[b + 1]), $("bits").clientWidth));
+}
+
+function fillNumbers(d, t) {
+  if (!$("numbers").open) return;
+  const E = META.band_edges_hz, B = E.length - 1, a = d.alloc[state.rate];
+  let html = "";
+  for (let b = 0; b < B; b++) {
+    html += `<tr><td>${b + 1}</td><td>${Math.round(E[b])}–${Math.round(E[b + 1])}</td><td>${META.band_width[b]}</td>`
+      + `<td>${a.baseline[t * B + b]}</td><td>${a.improved[t * B + b]}</td></tr>`;
+  }
+  $("numbers-body").innerHTML = html;
+}
+
+// ---- Render all ----------------------------------------------------------------------
+let lastKey = "";
+function render() {
+  const d = cache.data[state.source];
+  if (!d) return;
+  const t = frameIndex(d);
+  $("time").textContent = `${state.pos.toFixed(2)} / ${d.dur.toFixed(2)} s`;
+  $("play").textContent = playing() ? "Pause" : "Play";
+  drawTimeline(d);
+  const key = [state.source, state.rate, t, state.hoverSpec, state.hoverBand, $("spec").clientWidth, $("numbers").open, document.documentElement.dataset.theme].join("|");
+  if (key === lastKey) return;                 // nothing in the charts changed
+  lastKey = key;
+  const center = t * META.hop / META.sample_rate;
+  $("frameinfo").textContent = `Frame ${t} of ${d.frames - 1} · centre ${center.toFixed(3)} s`;
+  $("totals").textContent = `Bits in this frame: baseline ${frameBits(d, "baseline", t).toLocaleString("en")} · improved ${frameBits(d, "improved", t).toLocaleString("en")}`;
+  drawSpec(d, t); specTip(d, t);
+  drawBits(d, t); bitsTip(d, t);
+  fillNumbers(d, t);
+}
+
+// ---- Input ---------------------------------------------------------------------------
+function timelinePos(e) {
+  const cv = $("timeline"), r = cv.getBoundingClientRect();
+  const d = cache.data[state.source];
+  return clamp((e.clientX - r.left) / r.width, 0, 1) * (d ? d.dur : 10);
+}
+function seek(pos) {
+  state.pos = pos;
+  if (playing()) startAt(pos); else render();
+}
+const tl = $("timeline");
+tl.addEventListener("pointerdown", (e) => {
+  dragging = true; tl.setPointerCapture(e.pointerId);
+  resumeAfterDrag = playing();
+  if (resumeAfterDrag) stopSource();
+  state.pos = timelinePos(e); render();
+});
+tl.addEventListener("pointermove", (e) => { if (dragging) { state.pos = timelinePos(e); render(); } });
+const endDrag = () => {
+  if (!dragging) return;
+  dragging = false;
+  if (resumeAfterDrag) startAt(state.pos);
+};
+tl.addEventListener("pointerup", endDrag);
+tl.addEventListener("pointercancel", endDrag);
+
+function stepFrame(dir) {
+  const d = cache.data[state.source];
+  if (!d) return;
+  const t = clamp(frameIndex(d) + dir, 0, d.frames - 1);
+  seek(t * META.hop / META.sample_rate);
+}
+
+$("spec").addEventListener("pointermove", (e) => {
+  const r = $("spec").getBoundingClientRect(), x = e.clientX - r.left;
+  if (x < PAD.l || x > r.width - PAD.r) { state.hoverSpec = null; render(); return; }
+  const f = fOf(x, r.width), F = META.freqs_hz;
+  let best = 0;
+  for (let i = 1; i < F.length; i++) if (Math.abs(Math.log(F[i] / f)) < Math.abs(Math.log(F[best] / f))) best = i;
+  state.hoverSpec = best; render();
+});
+$("spec").addEventListener("pointerleave", () => { state.hoverSpec = null; render(); });
+$("bits").addEventListener("pointermove", (e) => {
+  const r = $("bits").getBoundingClientRect(), x = e.clientX - r.left;
+  const E = META.band_edges_hz;
+  let band = null;
+  if (x >= PAD.l && x <= r.width - PAD.r) {
+    const f = fOf(x, r.width);
+    for (let b = 0; b < E.length - 1; b++) if (f >= E[b] && f < E[b + 1]) { band = b; break; }
+    if (band === null && f < E[1]) band = 0;
+  }
+  state.hoverBand = band; render();
+});
+$("bits").addEventListener("pointerleave", () => { state.hoverBand = null; render(); });
+$("numbers").addEventListener("toggle", () => { lastKey = ""; render(); });
+
+$("play").addEventListener("click", togglePlay);
+$("volume").addEventListener("input", () => { if (player.master) player.master.gain.value = $("volume").value / 100; });
+$("loop").addEventListener("change", () => { if (playing()) startAt(nowPos()); });
+
+document.addEventListener("keydown", (e) => {
+  const el = e.target instanceof Element ? e.target : document.body;
+  if (el.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const ver = VERSIONS.find((v) => v.key === e.key);
+  if (ver) { e.preventDefault(); setVersion(ver.id); return; }
+  if (e.key === " " && !el.closest("button, summary")) { e.preventDefault(); togglePlay(); return; }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    if (el.closest("button")) return;
+    e.preventDefault(); stepFrame(e.key === "ArrowLeft" ? -1 : 1);
+  }
+});
+
+new ResizeObserver(() => { lastKey = ""; render(); }).observe($("spec-wrap"));
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { lastKey = ""; render(); });
+
+// ---- Start ---------------------------------------------------------------------------
+(async function start() {
+  if (!META) { $("error").style.display = "block"; $("controls").hidden = true; return; }
+  try {
+    await getData(state.source);
+  } catch (e) {
+    $("error").style.display = "block";
+    return;
+  }
+  state.pos = 2.005;                                // a frame with clear harpsichord notes
+  buildButtons();
+  render();
+  probeAudio();
+})();
+</script>
+</body>
+</html>
