@@ -1,10 +1,12 @@
 # Conclusion: improved PAM vs baseline PAM
 
-Written on 2026-11-15, after the ViSQOL run.
+Written on 2026-11-15, after the ViSQOL run. The ABX listening test section was
+added the same day, after the test.
 The hypothesis and the rules in `results/hypothesis.md` were written before
 the run. They are not changed.
 
 - All numbers: `results/pam_comparison.md` (made by `scripts/compare_pams.py`).
+- Listening test: `results/abx.md` (made by `scripts/abx_summary.py` from `results/abx/*.json`).
 - Figure: `figures/pam_difference.png`. Rate-quality plots: `figures/rate_quality_*.png`.
 - The PAM was frozen at commit `eb4d7c6` (tag `pam-freeze`) and was not changed after that.
 
@@ -13,6 +15,10 @@ the run. They are not changed.
 The improved PAM did **not** make my codec better.
 By ViSQOL it is worse at low bit rates (32 - 64 kb/s) and about the same at
 96 - 160 kb/s. None of the three rules in the hypothesis is met.
+
+In a blind ABX listening test (one listener, 10 trials per group) I could not
+hear a difference between the two PAMs in any of the three groups. So the drop
+that ViSQOL shows is not easy to hear.
 
 ## Result for each file
 
@@ -33,6 +39,65 @@ The rules from `hypothesis.md`:
 | 3: helps speech a little | improved >= baseline at most low rates | **Not supported.** Only 1 of 3 (64 kb/s, +0.015). |
 | 4: small effect on castanets | difference < 0.1 at every rate | **Not supported**, but close: 5 of 6 rates are small. 48 kb/s is -0.193. |
 
+These rules use ViSQOL, so the listening test below does not change them.
+
+## Listening test (ABX)
+
+In an ABX test you hear A, B and X. A and B are the two versions. X is the same as
+A or as B, chosen at random. You say which one X is. If you can not hear a
+difference, you are right only about half of the time.
+
+- Page: `abx/index.html`. Result file: `results/abx/abx_20261115-2313.json`.
+  Full tables and my notes for every trial: `results/abx.md`.
+- One listener (me), on 2026-11-15, with Audio-Technica ATH-M50X headphones.
+  The browser played the audio at 48 kHz, the same rate as the files.
+- Blind: in each group, A and B are baseline and improved in a random order.
+  X is random in every trial. The page shows no file names and no right or wrong
+  answers until the end. The order of the groups is random too.
+- The groups are the three clearest ViSQOL drops. The audio is the same decoded
+  WAV files that ViSQOL scored (the SHA-256 of each file was checked after the test).
+- Rule, written before the test: a group counts as "heard" only if p < 0.05
+  (one-sided exact binomial test), that is, at least 9 of 10 right. With a
+  Bonferroni correction for 3 groups the limit is still 9 of 10.
+
+| Order | Group | Right | p (one-sided) | Result | ViSQOL improved - baseline |
+|---|---|---|---|---|---|
+| 1 | speech 32 kb/s | 2 / 10 | 0.989 | no clear evidence of a difference | -0.144 |
+| 2 | castanets 48 kb/s | 5 / 10 | 0.623 | no clear evidence of a difference | -0.193 |
+| 3 | harpsichord 48 kb/s | 7 / 10 | 0.172 | no clear evidence of a difference | -0.320 |
+
+**What this means.** I could not hear the difference in any group. All three
+scores are in the range that guessing gives (14 of 30 right in total, 47 %).
+This does not show that ViSQOL is wrong. It shows that the drop ViSQOL measures
+(0.14 - 0.32) was too small for me to hear in this test.
+
+Things I noticed after the test. They are not part of the rule, so they are not
+evidence:
+
+- **Harpsichord** has the largest ViSQOL drop and also the most right answers
+  (7 of 10). This fits the ViSQOL order, but guessing gives 7 or more right
+  17 % of the time.
+- **Speech** has only 2 of 10 right. Few right answers do not show a difference:
+  guessing gives 2 or fewer 5.5 % of the time (two-sided p = 0.11). I chose "A" in
+  7 of 10 trials, and when X was B I chose A every time (5 of 5). This looks more
+  like guessing with a habit of choosing A than like a difference heard the wrong
+  way round, but 10 trials can not tell. My notes say the versions sound "quite
+  similar" and "the same".
+- **Level:** improved speech is 0.32 dB louder than baseline (the outputs are not
+  normalized). A level difference can help a listener, but the speech score
+  (2 of 10) shows that it did not help here.
+- **How I listened:** I always played the whole 10 seconds and never used a short
+  loop. The first two groups took about 40 minutes each; harpsichord, the last
+  group, took about 9 minutes. Tiredness may have played a part.
+
+**Limits of this test.** It has one listener and 10 trials per group, so it can
+only find a difference that is easy to hear. For example, a listener who is
+really right 70 % of the time would pass (9 or 10 right) only 15 % of the time;
+one who is right 90 % of the time would pass 74 % of the time. So "no clear
+evidence" does not mean "no difference". A stronger test would use more
+listeners and more trials, and short loops on the parts where ViSQOL and LSD
+see the damage (the 10 - 16 kHz band and the quiet parts of harpsichord).
+
 ## Where SNR and ViSQOL do not agree
 
 | File | Rate | SNR difference | ViSQOL difference | What is wrong |
@@ -51,7 +116,8 @@ The other two measures help here:
 
 ## Why: possible reasons (with the numbers that support them)
 
-These are reasons that fit the data. They are not proven by a listening test.
+These are reasons that fit the measured data. They explain the ViSQOL numbers,
+not something I could hear: in the ABX test above I could not hear the difference.
 The numbers are in the "Why" section of `results/pam_comparison.md`.
 
 1. **The PAM can only move bits.** The codec and the bit budget are the same, so the
@@ -108,8 +174,10 @@ The numbers are in the "Why" section of `results/pam_comparison.md`.
 ## Limits
 
 - ViSQOL is a model, not real listeners. Differences below 0.1 are marked small.
-  Even the clear ones (0.11 - 0.32) should be checked with a short listening test,
-  for example ABX on speech 32 kb/s, harpsichord 48 kb/s and castanets 48 kb/s.
+  Three of the clear ones (speech 32, harpsichord 48 and castanets 48 kb/s) were
+  checked with an ABX test, and I could not hear them. That test has only one
+  listener and 10 trials per group, so it can only find differences that are easy
+  to hear.
 - There is only one 10-second excerpt for each type of sound.
 - Both of my PAMs are far below the anchors. At about 64 kb/s my codec gets
   3.81 - 4.21 (ViSQOL), and ffmpeg AAC and libopus get 4.48 - 4.72. This gap is
@@ -120,6 +188,7 @@ The numbers are in the "Why" section of `results/pam_comparison.md`.
 ## Castanets (held-out)
 
 Castanets was used only for this final test. The PAM was not changed after the
-freeze, and nothing here changes it. If the PAM is changed now, the change would
+freeze, and nothing here changes it. The ABX test on castanets was also done after
+the freeze, and it did not lead to any change. If the PAM is changed now, the change would
 be made after seeing the castanets results, so a new held-out file would be
 needed for a fair test.

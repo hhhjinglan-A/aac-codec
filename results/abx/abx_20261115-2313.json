@@ -1,0 +1,932 @@
+{
+  "format": "aac-codec-abx-result-v1",
+  "started": "2026-11-16T01:05:41.121Z",
+  "finished": "2026-11-16T04:13:25.419Z",
+  "equipment": "Audio-Technica ATH-M50X",
+  "design": {
+    "trials_per_group": 10,
+    "alpha": 0.05,
+    "test": "exact binomial test, one-sided, chance 0.5",
+    "group_order": [
+      "speech_32k",
+      "castanets_48k",
+      "harpsichord_48k"
+    ],
+    "randomization": "group order random; A/B random per group, fixed in the group; X random in each trial"
+  },
+  "audio": {
+    "made": "2026-11-15T19:44:34+00:00",
+    "sample_rate": 48000,
+    "groups": [
+      {
+        "id": "speech_32k",
+        "source": "speech",
+        "target_kbps": 32,
+        "files": {
+          "baseline": {
+            "wav": "out/speech_baseline_32k_actual32.0k.wav",
+            "sha256": "84d26217fdf44a50f00b9c104effb5da3894bc8a7d669d32a102aee45fa7c8a8",
+            "samples": 480000,
+            "rms_dbfs": -23.071
+          },
+          "improved": {
+            "wav": "out/speech_improved_32k_actual32.0k.wav",
+            "sha256": "6a361ab4ef387199f4d79f984b4b035d562e33baea924c44c4542c115061b881",
+            "samples": 480000,
+            "rms_dbfs": -22.756
+          }
+        }
+      },
+      {
+        "id": "harpsichord_48k",
+        "source": "harpsichord",
+        "target_kbps": 48,
+        "files": {
+          "baseline": {
+            "wav": "out/harpsichord_baseline_48k_actual48.0k.wav",
+            "sha256": "a4097c4041b53b3aaca5ffd8be6a280316ad66e699b2709d6a143e0cceb82c64",
+            "samples": 480000,
+            "rms_dbfs": -33.106
+          },
+          "improved": {
+            "wav": "out/harpsichord_improved_48k_actual48.0k.wav",
+            "sha256": "3194dcc7c4ebcffc6c919e5544a022616efdd4665c2f0225e422518175004187",
+            "samples": 480000,
+            "rms_dbfs": -33.075
+          }
+        }
+      },
+      {
+        "id": "castanets_48k",
+        "source": "castanets",
+        "target_kbps": 48,
+        "files": {
+          "baseline": {
+            "wav": "out/castanets_baseline_48k_actual48.0k.wav",
+            "sha256": "3d0fc00d55f48f85eb5cf04e60b6f8a5d616ce3d29ad18dc93a64ecc86fb5772",
+            "samples": 480000,
+            "rms_dbfs": -32.211
+          },
+          "improved": {
+            "wav": "out/castanets_improved_48k_actual48.0k.wav",
+            "sha256": "e8e7c3cdba56428ae81232a0223eeaefa2e1d15878ef1fa76b9623425e0b9e7a",
+            "samples": 480000,
+            "rms_dbfs": -32.156
+          }
+        }
+      }
+    ]
+  },
+  "audio_context_rate": 48000,
+  "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "groups": [
+    {
+      "id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "block": 1,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "n": 10,
+      "correct": 2,
+      "p_one_sided": 0.989258,
+      "heard_difference": false
+    },
+    {
+      "id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "block": 2,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "n": 10,
+      "correct": 5,
+      "p_one_sided": 0.623047,
+      "heard_difference": false
+    },
+    {
+      "id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "block": 3,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "n": 10,
+      "correct": 7,
+      "p_one_sided": 0.171875,
+      "heard_difference": false
+    }
+  ],
+  "trials": [
+    {
+      "index": 1,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 1,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "A",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": false,
+      "note": "In fact, the listening experience is quite similar, but it feels very much like B.",
+      "plays": {
+        "A": 5,
+        "B": 5,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:05:41.145Z",
+      "answered": "2026-11-16T01:08:11.929Z",
+      "seconds": 150.8
+    },
+    {
+      "index": 2,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 2,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "B",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 5,
+        "B": 3,
+        "X": 5
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:08:11.930Z",
+      "answered": "2026-11-16T01:10:43.256Z",
+      "seconds": 151.3
+    },
+    {
+      "index": 3,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 3,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "A",
+      "x_model": "improved",
+      "answer": "A",
+      "correct": true,
+      "note": "This sounds the same as A and B.",
+      "plays": {
+        "A": 8,
+        "B": 7,
+        "X": 10
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:10:43.257Z",
+      "answered": "2026-11-16T01:16:07.536Z",
+      "seconds": 324.3
+    },
+    {
+      "index": 4,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 4,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "A",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 7,
+        "B": 2,
+        "X": 7
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:16:07.536Z",
+      "answered": "2026-11-16T01:18:13.513Z",
+      "seconds": 126
+    },
+    {
+      "index": 5,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 5,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "B",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 4,
+        "B": 2,
+        "X": 5
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:18:13.513Z",
+      "answered": "2026-11-16T01:23:56.809Z",
+      "seconds": 343.3
+    },
+    {
+      "index": 6,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 6,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "A",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 7,
+        "B": 7,
+        "X": 7
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:23:56.809Z",
+      "answered": "2026-11-16T01:26:39.119Z",
+      "seconds": 162.3
+    },
+    {
+      "index": 7,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 7,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "B",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 5,
+        "B": 4,
+        "X": 8
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:26:39.119Z",
+      "answered": "2026-11-16T01:29:05.185Z",
+      "seconds": 146.1
+    },
+    {
+      "index": 8,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 8,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "B",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 2,
+        "X": 3
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:29:05.185Z",
+      "answered": "2026-11-16T01:42:39.248Z",
+      "seconds": 814.1
+    },
+    {
+      "index": 9,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 9,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "B",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 2,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:42:39.249Z",
+      "answered": "2026-11-16T01:44:02.798Z",
+      "seconds": 83.5
+    },
+    {
+      "index": 10,
+      "block": 1,
+      "group_id": "speech_32k",
+      "source": "speech",
+      "target_kbps": 32,
+      "trial_in_group": 10,
+      "a_model": "improved",
+      "b_model": "baseline",
+      "x": "A",
+      "x_model": "improved",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 4,
+        "B": 2,
+        "X": 6
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T01:44:02.798Z",
+      "answered": "2026-11-16T01:45:45.465Z",
+      "seconds": 102.7
+    },
+    {
+      "index": 11,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 1,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 1,
+        "B": 2,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:29:34.494Z",
+      "answered": "2026-11-16T02:30:27.077Z",
+      "seconds": 52.6
+    },
+    {
+      "index": 12,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 2,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 4,
+        "B": 3,
+        "X": 3
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:30:27.077Z",
+      "answered": "2026-11-16T02:38:49.118Z",
+      "seconds": 502
+    },
+    {
+      "index": 13,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 3,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 1,
+        "B": 1,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:38:49.118Z",
+      "answered": "2026-11-16T02:49:49.064Z",
+      "seconds": 659.9
+    },
+    {
+      "index": 14,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 4,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 7,
+        "B": 5,
+        "X": 8
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:49:49.064Z",
+      "answered": "2026-11-16T02:53:48.651Z",
+      "seconds": 239.6
+    },
+    {
+      "index": 15,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 5,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 3,
+        "X": 6
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:53:48.651Z",
+      "answered": "2026-11-16T02:56:43.509Z",
+      "seconds": 174.9
+    },
+    {
+      "index": 16,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 6,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 12,
+        "B": 12,
+        "X": 25
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T02:56:43.509Z",
+      "answered": "2026-11-16T03:04:50.011Z",
+      "seconds": 486.5
+    },
+    {
+      "index": 17,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 7,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 4,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T03:04:50.011Z",
+      "answered": "2026-11-16T03:06:25.644Z",
+      "seconds": 95.6
+    },
+    {
+      "index": 18,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 8,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 4,
+        "B": 3,
+        "X": 6
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T03:06:25.644Z",
+      "answered": "2026-11-16T03:10:07.048Z",
+      "seconds": 221.4
+    },
+    {
+      "index": 19,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 9,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 3,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T03:10:07.048Z",
+      "answered": "2026-11-16T03:12:39.807Z",
+      "seconds": 152.8
+    },
+    {
+      "index": 20,
+      "block": 2,
+      "group_id": "castanets_48k",
+      "source": "castanets",
+      "target_kbps": 48,
+      "trial_in_group": 10,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "A",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 1,
+        "B": 1,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T03:12:39.807Z",
+      "answered": "2026-11-16T03:13:05.027Z",
+      "seconds": 25.2
+    },
+    {
+      "index": 21,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 1,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "B",
+      "x_model": "improved",
+      "answer": "B",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 1,
+        "B": 1,
+        "X": 1
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:04:55.323Z",
+      "answered": "2026-11-16T04:05:16.002Z",
+      "seconds": 20.7
+    },
+    {
+      "index": 22,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 2,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 1,
+        "B": 1,
+        "X": 1
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:05:16.002Z",
+      "answered": "2026-11-16T04:05:34.452Z",
+      "seconds": 18.4
+    },
+    {
+      "index": 23,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 3,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 2,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:05:34.452Z",
+      "answered": "2026-11-16T04:06:03.435Z",
+      "seconds": 29
+    },
+    {
+      "index": 24,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 4,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 2,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:06:03.435Z",
+      "answered": "2026-11-16T04:06:45.260Z",
+      "seconds": 41.8
+    },
+    {
+      "index": 25,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 5,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 1,
+        "X": 3
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:06:45.260Z",
+      "answered": "2026-11-16T04:07:27.856Z",
+      "seconds": 42.6
+    },
+    {
+      "index": 26,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 6,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 3,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:07:27.856Z",
+      "answered": "2026-11-16T04:08:51.297Z",
+      "seconds": 83.4
+    },
+    {
+      "index": 27,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 7,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 3,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:08:51.297Z",
+      "answered": "2026-11-16T04:10:04.168Z",
+      "seconds": 72.9
+    },
+    {
+      "index": 28,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 8,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "B",
+      "correct": false,
+      "note": "",
+      "plays": {
+        "A": 3,
+        "B": 2,
+        "X": 3
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:10:04.169Z",
+      "answered": "2026-11-16T04:10:46.894Z",
+      "seconds": 42.7
+    },
+    {
+      "index": 29,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 9,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 2,
+        "X": 4
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:10:46.894Z",
+      "answered": "2026-11-16T04:12:31.231Z",
+      "seconds": 104.3
+    },
+    {
+      "index": 30,
+      "block": 3,
+      "group_id": "harpsichord_48k",
+      "source": "harpsichord",
+      "target_kbps": 48,
+      "trial_in_group": 10,
+      "a_model": "baseline",
+      "b_model": "improved",
+      "x": "A",
+      "x_model": "baseline",
+      "answer": "A",
+      "correct": true,
+      "note": "",
+      "plays": {
+        "A": 2,
+        "B": 2,
+        "X": 2
+      },
+      "range_s": [
+        0,
+        10
+      ],
+      "started": "2026-11-16T04:12:31.231Z",
+      "answered": "2026-11-16T04:13:25.419Z",
+      "seconds": 54.2
+    }
+  ]
+}

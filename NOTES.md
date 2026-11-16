@@ -164,7 +164,16 @@ ABX 测试：每题听 A、B、X，A 和 B 是基础版和改进版（不显示�
 
 ---
 
+## ABX 听音测试结果（2026-11-15）
+
+一个听者（我自己），戴 Audio-Technica ATH-M50X 耳机，按事先写好的规则做了 30 题，结果文件是 `results/abx/abx_20261115-2313.json`。
+speech 32 kb/s 答对 2/10（p = 0.989），castanets 48 kb/s 5/10（p = 0.623），harpsichord 48 kb/s 7/10（p = 0.172），三组都没有达到 9/10，所以结论都是“没有证据表明能听出差别”。
+也就是说，ViSQOL 显示的下降（0.14–0.32）在这次测试里听不出来；这不说明 ViSQOL 错了，只说明差别不大，而且 10 题只能发现很容易听出的差别。
+测试后看到的几点（不属于事先的规则，只作为观察）：harpsichord 的 ViSQOL 下降最大，答对也最多；speech 只对 2 题，主要是习惯选 A，像是在猜；speech 的 0.32 dB 音量差没有帮上忙；我每题都听完整 10 秒，没有用循环。
+`abx_summary.py` 重新数了正确数、用 scipy 重算了 p 值，并确认测试用的 WAV 没有变；结果写进了 `results/abx.md` 和 `results/conclusion.md`。
+
+---
+
 ## 待完成
 
-- 做 ABX 听音测试（`abx/index.html`），把 JSON 放进 `results/abx/`，运行 `scripts/abx_summary.py`，再把结果写进 `results/conclusion.md`。
 - 如果以后再改 PAM，那是看过 castanets 结果之后的修改，需要在报告里写明，并且最好换一段新的留出素材。

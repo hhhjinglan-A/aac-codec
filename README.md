@@ -162,6 +162,10 @@ Rule (written before the test): one-sided exact binomial test, p < 0.05, so at l
 9 of 10 right in a group. (A binomial test asks: how likely is this many right
 answers by pure guessing?)
 
+Result (one listener, headphones): speech 2/10, castanets 5/10, harpsichord 7/10.
+No group reached 9 of 10, so I could not hear a clear difference between the two
+PAMs. Details: `results/abx.md` and `results/conclusion.md`.
+
 ### Held-out file
 
 `castanets.wav` is the held-out test file. The PAM was frozen before it was
@@ -197,4 +201,4 @@ The hypothesis was written before the comparison: `results/hypothesis.md`.
 - [x] Compare the two PAMs: SNR, segmental SNR, spectral distance, anchors
 - [x] ViSQOL scores and the conclusion (`results/conclusion.md`)
 - [x] ABX listening test page (`abx/index.html`)
-- [ ] Do the ABX test and add the result to `results/conclusion.md`
+- [x] ABX test done; result in `results/abx.md` and `results/conclusion.md`

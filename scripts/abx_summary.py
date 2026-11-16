@@ -199,7 +199,7 @@ def write_md(sessions, vq, path=OUT_MD):
         lines.append(f"| {g['id']} | {b:.2f} | {i:.2f} | {i - b:+.2f} dB |")
     lines.append("")
 
-    lines += ["## Notes from the listener (in Chinese, as written)", ""]
+    lines += ["## Notes from the listener (as written)", ""]
     for name, data, summary, _ in sessions:
         for g in summary:
             lines += [f"### `{name}`: {g['source']} {g['target_kbps']} kb/s "
