@@ -45,7 +45,8 @@ MASKING_FIGURES = {
     "pam_compare_speech_frame0094.png":
         "The same comparison on one speech frame (t = 2.0 s).",
     "bits_per_band_harpsichord_baseline.png":
-        "Bits per band over time for harpsichord with the baseline PAM at 64, 96 and 128 kb/s.",
+        "Average bits per band (over all frames with sound) for harpsichord with the baseline PAM "
+        "at 64, 96 and 128 kb/s: the result of the masking curves in the bit allocation.",
 }
 
 # What goes into 4_code (paths in the project).

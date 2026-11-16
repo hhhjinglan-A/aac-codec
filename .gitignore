@@ -7,8 +7,10 @@ __pycache__/
 # macOS
 .DS_Store
 
-# Audio and codec outputs (large binary files; made again by scripts)
+# EBU SQAM original recordings: not ours to publish. Never commit them.
 audio_raw/
+
+# Audio and codec outputs (large binary files; made again by scripts)
 audio_in/
 audio_out/
 *.bin
