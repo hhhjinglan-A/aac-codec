@@ -17,7 +17,8 @@ hypothesis (written before the test) is met. In a small blind ABX test I could n
 a difference. The full story is in **[report.md](report.md)**.
 
 - Report: [`report.md`](report.md)
-- Interactive demo: [`docs/index.html`](docs/index.html) (spectrum, masking curves and bits of every frame)
+- **Live demo: <https://hhhjinglan-a.github.io/aac-codec/>** — listen to the decoded outputs and see the
+  spectrum, both masking curves and the bits of every frame (source: [`docs/index.html`](docs/index.html))
 - Notes on every module (in Chinese): [`NOTES.md`](NOTES.md)
 
 ## How the codec works
@@ -170,10 +171,11 @@ position). When you drag the time line, it shows the spectrum, both masking curv
 real bits of each band for that frame. The bits are read from the `.bin` files.
 
 - Open it from your own copy: `docs/index.html` works straight from the disk, no server needed.
-- On GitHub Pages (`docs/` folder) you can play the decoded outputs: baseline PAM, improved
-  PAM and the AAC anchor. The **Original** button works only in a local copy, because the
-  original recordings are not published (see [Audio](#audio)). Run `scripts/make_demo.py`
-  (or `reproduce.py`) to make the local audio files.
+- Online: <https://hhhjinglan-a.github.io/aac-codec/> (GitHub Pages, `docs/` folder). There you
+  can play the decoded outputs: baseline PAM, improved PAM and the AAC anchor. The
+  **Original** button works only in a local copy, because the original recordings are not
+  published (see [Audio](#audio)). Run `scripts/make_demo.py` (or `reproduce.py`) to make
+  the local audio files.
 
 ## Audio
 
