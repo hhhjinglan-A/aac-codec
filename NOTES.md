@@ -220,6 +220,15 @@ README 重新整理成：项目介绍、mermaid 系统框图、安装、一条�
 
 ---
 
+## 公开发布（2026-11-15）
+
+决定公开解码后的音频：演示网页用的 `docs/audio/<音源>_<码率>k.js`（我的编解码器两个 PAM 的输出和 AAC 对照组）进 git；原始录音和由它截出来的片段（`audio_raw/`、`audio_in/`、`docs/audio/*_original.js`）都不公开，`.gitignore` 里分开写清楚。
+公开的网页上“Original”按钮会自动变灰并写“not published (EBU recording)”，其他三个版本照常无缝切换；本地运行 `make_demo.py` 后原始片段也能听。
+网页页脚和 README 加了音频出处说明：“Audio excerpts from EBU SQAM (Tech 3253), used for non-commercial research and evaluation only. If you are the rights holder and want these removed, please contact me.”
+推送前检查：被跟踪的文件里没有 wav/bin/m4a/opus 等音频，没有原始片段，最大的文件约 3.8 MB；全部历史里没有电脑路径和邮箱字符串。
+
+---
+
 ## 待完成
 
 - 如果以后再改 PAM，那是看过 castanets 结果之后的修改，需要在报告里写明，并且最好换一段新的留出素材。

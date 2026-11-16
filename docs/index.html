@@ -166,6 +166,7 @@ th { color: var(--muted); font-weight: 600; }
 .help ul { margin: 6px 0 0; padding-left: 20px; }
 .help li { margin: 3px 0; }
 footer { margin-top: 20px; font-size: 13px; color: var(--muted); }
+footer p { margin: 0 0 6px; }
 kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 #error { display: none; }
 
@@ -273,8 +274,10 @@ kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px sol
   </section>
 
   <footer>
-    Audio: 10-second excerpts of EBU SQAM test recordings, 48 kHz mono. The pictures are made from the real encoder
-    data by <code>scripts/make_demo.py</code>.
+    <p>Audio excerpts from EBU SQAM (Tech 3253), used for non-commercial research and evaluation only. If you are the rights holder and want these removed, please contact me.</p>
+    <p>Only the decoded outputs (my codec and the AAC anchor) are published here. The original recordings are not,
+    so the <b>Original</b> button works only in a local copy (run <code>scripts/make_demo.py</code>).
+    The pictures are made from the real encoder data by <code>scripts/make_demo.py</code>.</p>
   </footer>
 </main>
 
@@ -297,7 +300,7 @@ const FADE_S = 0.005;
 const state = { source: "harpsichord", rate: 48, version: "improved", pos: 0, hoverSpec: null, hoverBand: null };
 const cache = { data: {}, pcm: {} };        // decoded data per source; Float32 audio per "stem/version"
 const player = { ctx: null, master: null, src: null, gain: null, t0: 0, off0: 0, dur: 10, buffer: null };
-let audioOk = true, raf = 0, dragging = false, resumeAfterDrag = false;
+let audioOk = true, origMissing = false, raf = 0, dragging = false, resumeAfterDrag = false;
 
 function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -459,9 +462,8 @@ function setAudioOk(ok) {
   const n = $("noaudio");
   n.hidden = ok;
   if (!ok) {
-    n.textContent = "Sound is not available here. The audio comes from the EBU SQAM test recordings, so it is not in "
-      + "the public repository. To listen, put the recordings in audio_raw/ and run "
-      + "scripts/reproduce.py (or scripts/make_demo.py after run_all.py), then open docs/index.html "
+    n.textContent = "Sound is not available here (the docs/audio/ files are missing). To listen, run "
+      + "scripts/make_demo.py after scripts/run_all.py (or scripts/reproduce.py), then open docs/index.html "
       + "from your own copy. The pictures work without sound.";
   }
   $("play").disabled = !ok;
@@ -496,6 +498,7 @@ async function choose(change) {
 
 async function setVersion(v) {
   if (v === "aac" && !aacHere()) return;
+  if (v === "original" && origMissing) return;   // the original recording is not published
   state.version = v;
   buildButtons();
   if (playing()) await startAt(nowPos());
@@ -505,7 +508,10 @@ async function setVersion(v) {
 // Check once if the audio files exist, so the page can say so before Play.
 async function probeAudio() {
   const pcm = await getPcm(state.version);
+  const wasMissing = origMissing;
+  origMissing = (await getPcm("original")) === null;
   setAudioOk(pcm !== null);
+  if (origMissing !== wasMissing) buildButtons();
 }
 
 // ---- Buttons -------------------------------------------------------------------------
@@ -543,7 +549,8 @@ function buildButtons() {
     b.dataset.v = ver.id;
     b.setAttribute("aria-pressed", String(ver.id === state.version));
     let meta = "";
-    if (ver.id === "original") meta = "reference · 768 kb/s";
+    if (ver.id === "original" && origMissing) { meta = "not published (EBU recording)"; b.disabled = true; }
+    else if (ver.id === "original") meta = "reference · 768 kb/s";
     else if (ver.id === "aac" && !aacHere()) { meta = "only at 64, 96, 128 kb/s"; b.disabled = true; }
     else if (res && res[ver.id]) {
       const x = res[ver.id];

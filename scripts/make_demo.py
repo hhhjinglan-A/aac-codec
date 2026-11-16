@@ -14,11 +14,13 @@ variable, because a page opened straight from the disk (file://) can load
   docs/data/meta.js, docs/data/<source>.js   (small, IN git)
       Frequency points, band edges, results (rate, ViSQOL), and for every
       frame: spectrum and masking curves (0.5 dB steps), bit allocation.
-  docs/audio/<source>_original.js, docs/audio/<source>_<rate>k.js   (NOT in git)
-      The 16-bit samples of the WAV files as base64 text. The audio comes
-      from the EBU SQAM recordings, so it is not published (see .gitignore).
-      Without these files the page still shows the pictures, but it can
-      not play sound.
+  docs/audio/<source>_<rate>k.js   (IN git, published)
+      The decoded outputs (my codec with both PAMs, and the AAC anchor) as
+      16-bit samples in base64 text.
+  docs/audio/<source>_original.js   (NOT in git, see .gitignore)
+      The original EBU SQAM excerpt. It is not published, so on the public
+      page the Original button is off. Without any audio files the page
+      still shows the pictures.
 
 No time stamps are written into docs/data/, so running this script again
 gives the same files.

@@ -170,17 +170,26 @@ position). When you drag the time line, it shows the spectrum, both masking curv
 real bits of each band for that frame. The bits are read from the `.bin` files.
 
 - Open it from your own copy: `docs/index.html` works straight from the disk, no server needed.
-- On GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) the
-  pictures work, but there is **no sound**: the audio (`docs/audio/`) is not in git
-  (see [Audio](#audio)). Run `scripts/make_demo.py` (or `reproduce.py`) to make it locally.
+- On GitHub Pages (`docs/` folder) you can play the decoded outputs: baseline PAM, improved
+  PAM and the AAC anchor. The **Original** button works only in a local copy, because the
+  original recordings are not published (see [Audio](#audio)). Run `scripts/make_demo.py`
+  (or `reproduce.py`) to make the local audio files.
 
 ## Audio
 
+> Audio excerpts from EBU SQAM (Tech 3253), used for non-commercial research and evaluation only. If you are the rights holder and want these removed, please contact me.
+
 The test audio comes from the **EBU SQAM** CD (Sound Quality Assessment Material,
-EBU Tech 3253). **The original files and all audio made from them are not in this
-repository** (`audio_raw/`, `audio_in/`, `out/`, `*.wav`, `*.bin`, `abx/audio.js`,
-`docs/audio/` and `submission/` are in `.gitignore`). Get the CD files from the EBU and
-put them in `audio_raw/` with these names:
+EBU Tech 3253).
+
+- **Published:** only the decoded outputs that the demo page plays (`docs/audio/<file>_<rate>k.js`:
+  my codec with both PAMs, and the AAC anchor).
+- **Not published:** the original recordings and the excerpts made from them
+  (`audio_raw/`, `audio_in/`, `docs/audio/*_original.js`), and the other outputs
+  (`out/`, `*.wav`, `*.bin`, `abx/audio.js`, `submission/`). They are all in `.gitignore`.
+
+To run everything yourself, get the CD files from the EBU and put them in `audio_raw/`
+with these names:
 
 | File in `audio_raw/` | SQAM track | Original format | Role |
 |---|---|---|---|
@@ -218,7 +227,7 @@ comparison: `results/hypothesis.md`.
 | `tests/` | Tests (`pytest`) |
 | `results/` | Tables for the report; `results/abx/` holds the ABX result file |
 | `figures/` | Figures for the report |
-| `docs/` | Interactive demo page (`docs/data/` in git, `docs/audio/` not) |
+| `docs/` | Interactive demo page (data and decoded audio in git; the original excerpts are not) |
 | `abx/` | ABX listening test page (`audio.js` not in git) |
 | `audio_raw/`, `audio_in/`, `audio_out/`, `out/` | Audio and codec outputs (not in git) |
 | `submission/` | Course hand-in made by `scripts/make_submission.py` (not in git) |

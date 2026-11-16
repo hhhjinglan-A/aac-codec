@@ -22,9 +22,9 @@ out/
 # ABX page audio (about 8 MB; made again by scripts/make_abx.py)
 abx/audio.js
 
-# Demo page audio (about 60 MB; made again by scripts/make_demo.py).
-# It comes from the EBU SQAM recordings, so it is not published.
-docs/audio/
+# Demo page audio (made by scripts/make_demo.py). The decoded outputs are published;
+# the original EBU SQAM excerpts are NOT (they stay local).
+docs/audio/*_original.js
 
 # Course hand-in folder (made by scripts/make_submission.py; has audio)
 submission/
