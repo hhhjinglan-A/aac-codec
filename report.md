@@ -40,24 +40,10 @@ sound than a PAM that treats every masker as noise?* The answer in this project 
 
 ## 2. Codec design
 
-```mermaid
-flowchart LR
-    subgraph Encoder["encode.py"]
-        A["WAV<br/>48 kHz mono"] --> B["Frames<br/>2048, hop 1024"]
-        B --> C["MDCT<br/>sine window"]
-        B --> P["PAM<br/>baseline or improved"]
-        P -- "SMR per band (49)" --> D["Bit allocation<br/>greedy NMR + reservoir"]
-        C --> D
-        D --> Q["Scalefactors +<br/>uniform quantizer"]
-        Q --> W["Bitstream writer"]
-    end
-    W --> F[(".bin file")]
-    subgraph Decoder["decode.py (reads only the .bin)"]
-        F --> R["Bitstream reader"] --> DQ["Dequantize"] --> IM["IMDCT +<br/>overlap-add (TDAC)"] --> O["WAV<br/>same length, no delay"]
-    end
-```
+![System diagram](figures/system_diagram.png)
 
-*Figure 1. The codec. The decoder does not import the PAM or the bit allocation.*
+*Figure 1. The codec. Only the PAM is different between the two models. The decoder reads
+only the `.bin` file and does not import the PAM or the bit allocation.*
 
 | Part | Design |
 |---|---|
@@ -74,6 +60,18 @@ flowchart LR
 `os.path.getsize()`. It includes the header, the side information (allocation codes and
 scalefactors) and the padding. The bit budget is shared over the frames with sound, so
 every file is exactly the target size (Section 8).
+
+**Perfect reconstruction.** Without quantization, MDCT → IMDCT with overlap-add gives back
+the input up to floating-point rounding (Figure 2). On a harpsichord cut whose both ends are
+inside the sound, the largest error is 7.0 × 10⁻¹⁵, about ten orders of magnitude below
+one 16-bit step (3.1 × 10⁻⁵). The edges are rebuilt as well as the middle, so the padding
+and the TDAC overlap-add are correct.
+
+![MDCT reconstruction without quantization](figures/reconstruction_proof.png)
+
+*Figure 2. MDCT without quantization on harpsichord (1.0–8.5 s). Top: original and rebuilt
+waveform (10 ms). Middle: largest error in each 1024-sample block (log scale) and one 16-bit
+step. Bottom: the first and the last 2048 samples, where the frames include the padding zeros.*
 
 ## 3. Baseline PAM
 
@@ -111,7 +109,7 @@ NMR. When all bands are below 0 dB and bits are left, it keeps lowering the NMR.
 
 ![Baseline PAM on one harpsichord frame](figures/masking_harpsichord_frame0094.png)
 
-*Figure 2. Baseline PAM on harpsichord, frame 94 (t = 2.0 s): input spectrum, ATH and
+*Figure 3. Baseline PAM on harpsichord, frame 94 (t = 2.0 s): input spectrum, ATH and
 global masking curve.*
 
 ## 4. Improvement and hypothesis
@@ -148,7 +146,7 @@ I did not change the model because of this note.
 
 ![Both PAMs on one harpsichord frame](figures/pam_compare_harpsichord_frame0094.png)
 
-*Figure 3. Both PAMs on the same harpsichord frame (same bit budget, 64 kb/s). Near the
+*Figure 4. Both PAMs on the same harpsichord frame (same bit budget, 64 kb/s). Near the
 clear tones around 250 Hz the improved curve is lower, as planned. In this frame it is
 mostly higher above about 4 kHz, and the improved PAM codes 29 bands instead of 31 (bottom).*
 
@@ -212,7 +210,7 @@ in this report again (it calls MATLAB for ViSQOL).
 
 ![Rate and quality, harpsichord](figures/rate_quality_harpsichord.png)
 
-*Figure 4. Rate and quality for harpsichord (all measures). The same plots for speech and
+*Figure 5. Rate and quality for harpsichord (all measures). The same plots for speech and
 castanets are `figures/rate_quality_speech.png` and `figures/rate_quality_castanets.png`.*
 
 Both PAMs are far below the anchors. At 64 kb/s my codec gets 3.81–4.21 and the
@@ -253,7 +251,7 @@ improved PAM has less error there. Bandwidth = median top edge of the highest co
 
 ![Improved minus baseline](figures/pam_difference.png)
 
-*Figure 5. Improved minus baseline for ViSQOL, SNR and LSD at every rate. Red = improved is
+*Figure 6. Improved minus baseline for ViSQOL, SNR and LSD at every rate. Red = improved is
 clearly worse, blue = clearly better, gray = small difference.*
 
 What the numbers show:
@@ -268,7 +266,9 @@ What the numbers show:
 3. **But the high bands pay for it.** The error in 10–16 kHz gets much larger (LSD worse
    by 1.8–2.5 dB for harpsichord and castanets at 48–64 kb/s), and the coded bandwidth
    gets smaller (harpsichord at 48 kb/s: 11.2 → 9.0 kHz). My codec has no noise filling,
-   so a band with 0 bits is a hole in the spectrum.
+   so a band with 0 bits is a hole in the spectrum. Figure 7 shows these holes: at 48 kb/s,
+   90.8 % of the harpsichord band-frames in 10–16 kHz get 0 bits with the baseline PAM, and
+   95.3 % with the improved PAM.
 4. **A likely cause: the noise masker.** Above 10 kHz the critical bands are wide. When
    harmonics fail the 7 dB tonal test, their power is added into one noise masker with
    the **total** power of the band — the risk in the note I wrote before the test. For
@@ -281,6 +281,12 @@ What the numbers show:
 5. **Quiet parts got worse too.** For harpsichord, in the quieter half of the 21 ms
    segments the improved PAM is 3.8–4.4 dB worse (segmental SNR) at 32–64 kb/s; in the
    louder half it is about the same.
+
+![Spectrograms of harpsichord at 48 kb/s](figures/spectrogram_compare.png)
+
+*Figure 7. Harpsichord at 48 kb/s: original, baseline PAM and improved PAM (same colour
+scale, 0–24 kHz). The dashed box is 10–16 kHz. With the improved PAM fewer high bands
+get bits, so more of the box is empty. The 0-bit shares are read from the `.bin` files.*
 
 ### 6.4 SNR and ViSQOL do not agree
 

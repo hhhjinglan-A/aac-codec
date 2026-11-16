@@ -22,6 +22,11 @@ a difference. The full story is in **[report.md](report.md)**.
 
 ## How the codec works
 
+![System diagram: encoder and decoder](figures/system_diagram.png)
+
+<details>
+<summary>The same diagram as text (mermaid)</summary>
+
 ```mermaid
 flowchart LR
     subgraph ENC["Encoder (encode.py)"]
@@ -39,6 +44,8 @@ flowchart LR
     end
 ```
 
+</details>
+
 - **MDCT**: window 2048, 1024 coefficients per frame, hop 1024. The sine window cancels
   the time-domain aliasing in the overlap-add (TDAC). Without quantization the largest
   error is about 2 × 10⁻¹³.
@@ -53,6 +60,11 @@ flowchart LR
   and the values. The decoder needs nothing else.
 - **Bit rate** = file size × 8 / duration. This includes the header, side info and padding.
   Every file hits the target exactly.
+
+![MDCT without quantization rebuilds the signal](figures/reconstruction_proof.png)
+
+*Without quantization the MDCT and the inverse MDCT give back the input (harpsichord):
+the error stays about ten orders of magnitude below one 16-bit step, also at both edges.*
 
 ## Install
 
@@ -127,6 +139,11 @@ The improved PAM gives more bits near tones (2–5 kHz), as planned, but it take
 the bands above 5 kHz. The error in 10–16 kHz grows and the coded bandwidth shrinks
 (harpsichord at 48 kb/s: 11.2 → 9.0 kHz). SNR hardly sees this, because those bands hold
 only 1–4 % of the energy, but ViSQOL and the log-spectral distance do.
+
+![Spectrograms of harpsichord at 48 kb/s](figures/spectrogram_compare.png)
+
+*Harpsichord at 48 kb/s. The dashed box is 10–16 kHz: with the improved PAM 95.3 % of the
+band-frames there get 0 bits (baseline: 90.8 %), so more of the box is empty.*
 
 ![Both PAMs on one harpsichord frame](figures/pam_compare_harpsichord_frame0094.png)
 

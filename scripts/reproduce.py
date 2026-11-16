@@ -16,6 +16,7 @@ its own Python process, so you can also run any step by hand.
   run_all     scripts/run_all.py                2 PAMs x 3 files x 6 rates + AAC/Opus anchors
   visqol      MATLAB: scripts/visqol_eval.m     results/visqol.csv
   add_visqol  scripts/add_visqol.py             results tables, pam_comparison.md, plots
+  report_figs scripts/plot_report_figures.py    reconstruction proof, spectrograms, system diagram
   abx         scripts/abx_summary.py            results/abx.md (from results/abx/*.json)
   abx_page    scripts/make_abx.py               abx/audio.js (audio for the ABX page)
   demo        scripts/make_demo.py              docs/data/ and docs/audio/ (demo page)
@@ -69,6 +70,8 @@ STEPS = [
     ("run_all", script("run_all.py"), "out/, results/results.csv, results/results.md"),
     ("visqol", None, "results/visqol.csv"),
     ("add_visqol", script("add_visqol.py"), "ViSQOL in the tables, results/pam_comparison.md, figures"),
+    ("report_figs", script("plot_report_figures.py"),
+     "figures/reconstruction_proof.png, spectrogram_compare.png, system_diagram.png"),
     ("abx", None, "results/abx.md"),
     ("abx_page", script("make_abx.py"), "abx/audio.js"),
     ("demo", script("make_demo.py"), "docs/data/, docs/audio/"),
