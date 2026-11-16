@@ -1,204 +1,207 @@
-# AAC-style Audio Codec in Python
+# AAC-style Perceptual Audio Codec in Python
 
-This project is a small audio codec. It works in a similar way to AAC.
-I write every part myself: the transform, the quantizer, the bit allocation and the file format.
-I only use numpy, scipy, soundfile and matplotlib.
+This project is a small perceptual audio codec, written from scratch. It works in a
+similar way to AAC. I wrote every part myself: the transform, the quantizer, the bit
+allocation and the file format. It uses only numpy, scipy, soundfile and matplotlib.
 
-The project also compares two psychoacoustic models (PAM).
-A psychoacoustic model guesses which sounds the ear cannot hear.
-The codec can then use fewer bits for those sounds.
+A **perceptual codec** puts quantization noise where the ear can not hear it.
+The part that decides this is the **psychoacoustic model (PAM)**. The project compares
+two PAMs with everything else kept the same:
 
-## Main settings
+- **baseline**: every spectral peak is a noise-like masker;
+- **improved**: tonal and noise maskers, in the style of MPEG-1 psychoacoustic Model 1.
 
-- Input: 48 kHz, mono (one channel).
-- Transform: MDCT with a 2048-sample sine window. Each frame gives 1024 numbers. The hop is 1024 samples.
-- Reference rate: 48 kHz x 16 bit x 1 channel = 768 kb/s (no compression).
-- Real bit rate = (size of the .bin file in bytes x 8) / (audio length in seconds).
-  This includes the header, side info and padding.
+**Main result: the improved PAM did not help.** By ViSQOL it is worse at 32–64 kb/s
+(up to −0.32 MOS) and about the same at 96–160 kb/s. None of the rules in the
+hypothesis (written before the test) is met. In a small blind ABX test I could not hear
+a difference. The full story is in **[report.md](report.md)**.
 
-## Setup
+- Report: [`report.md`](report.md)
+- Interactive demo: [`docs/index.html`](docs/index.html) (spectrum, masking curves and bits of every frame)
+- Notes on every module (in Chinese): [`NOTES.md`](NOTES.md)
+
+## How the codec works
+
+```mermaid
+flowchart LR
+    subgraph ENC["Encoder (encode.py)"]
+        A["WAV<br/>48 kHz mono"] --> B["Frames<br/>2048 samples, hop 1024"]
+        B --> C["MDCT<br/>sine window"]
+        B --> P["PAM<br/>baseline or improved"]
+        P -- "SMR of 49 bands" --> D["Bit allocation<br/>greedy NMR + bit reservoir"]
+        C --> D
+        D --> Q["Scalefactors +<br/>uniform quantizer"]
+        Q --> W["Bitstream writer"]
+    end
+    W --> F[(".bin file")]
+    subgraph DEC["Decoder (decode.py): reads ONLY the .bin"]
+        F --> R["Bitstream reader"] --> DQ["Dequantize"] --> IM["IMDCT +<br/>overlap-add"] --> O["WAV<br/>same length, no delay"]
+    end
+```
+
+- **MDCT**: window 2048, 1024 coefficients per frame, hop 1024. The sine window cancels
+  the time-domain aliasing in the overlap-add (TDAC). Without quantization the largest
+  error is about 2 × 10⁻¹³.
+- **Bands**: 49 scalefactor bands (the AAC table for 48 kHz, long windows).
+- **PAM**: gives the signal-to-mask ratio (SMR) of each band. It is the only part that
+  differs between the two models.
+- **Quantizer**: a 6-bit scalefactor (1.5 dB steps) and 0 or 2–15 bits per coefficient in
+  each band.
+- **Bit allocation**: always gives the next bits to the band with the highest
+  noise-to-mask ratio (NMR). Unused bits go to the next frame (bit reservoir).
+- **File**: a 20-byte header, then per frame 49 × 4-bit allocation codes, the scalefactors
+  and the values. The decoder needs nothing else.
+- **Bit rate** = file size × 8 / duration. This includes the header, side info and padding.
+  Every file hits the target exactly.
+
+## Install
+
+Python 3.13:
 
 ```bash
 python3.13 -m venv .venv
+```
+
+```bash
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-## Step 1: prepare the test audio
-
-Put the three original files in `audio_raw/`:
-`speech.wav`, `harpsichord.wav`, `castanets.wav`.
-
-Then run:
-
 ```bash
-.venv/bin/python scripts/prepare_audio.py
+.venv/bin/python -m pytest
 ```
 
-The script takes the first 10 seconds of each file.
-It mixes the channels to mono and changes the sample rate to 48 kHz.
-It saves 16-bit WAV files in `audio_in/`. Each file has exactly 480000 samples.
+For the full results you also need **ffmpeg** (only for the AAC/Opus anchors; my codec
+never uses it) and **MATLAB with Audio Toolbox** (only for ViSQOL).
 
-`castanets.wav` is the held-out test file. I do not use it when I tune the models.
-I only use it at the end, for the final test.
+## Reproduce all results (one command)
 
-## Encode and decode
+Put the three audio files in `audio_raw/` (see [Audio](#audio)), then run:
 
 ```bash
-.venv/bin/python encode.py audio_in/harpsichord.wav audio_out/h64.bin --kbps 64 --model baseline
+.venv/bin/python scripts/reproduce.py
+```
+
+It runs every step in order, each in its own process:
+
+| Step | Script | Makes |
+|---|---|---|
+| prepare | `scripts/prepare_audio.py` | `audio_in/` (48 kHz mono, 10 s) |
+| tests | `pytest` | all tests pass |
+| mdct | `scripts/report_reconstruction.py` | `results/reconstruction.md` |
+| rates, masking, pams | `run_rates.py`, `plot_masking.py`, `plot_pam_compare.py` | single-file tables and masking figures |
+| run_all | `scripts/run_all.py` | 2 PAMs × 3 files × 6 rates + anchors in `out/`, `results/results.csv` |
+| visqol | MATLAB `scripts/visqol_eval.m` | `results/visqol.csv` |
+| add_visqol | `scripts/add_visqol.py` | ViSQOL in the tables, `results/pam_comparison.md`, figures |
+| abx | `scripts/abx_summary.py` | `results/abx.md` (from the saved listening results) |
+| abx_page, demo | `make_abx.py`, `make_demo.py` | audio and data for the two web pages |
+| submission | `scripts/make_submission.py` | the `submission/` folder |
+
+The script finds MATLAB in `$MATLAB`, on the PATH or in `/Applications`. If there is no
+MATLAB, it stops before the ViSQOL step and tells you what to do. After a stop you can go
+on with `--from <step>`, for example `--from add_visqol`.
+
+### Encode and decode one file
+
+```bash
+.venv/bin/python encode.py audio_in/harpsichord.wav audio_out/h64.bin --kbps 64 --model improved
+```
+
+```bash
 .venv/bin/python decode.py audio_out/h64.bin audio_out/h64.wav
 ```
 
-The decoder reads only the `.bin` file. It does not need the original audio,
-and it does not load the psychoacoustic model or the bit allocation code.
+## Results
 
-### File format
+![ViSQOL, SNR and LSD: improved minus baseline](figures/pam_difference.png)
 
-- Header (20 bytes): `JHAC`, version, sample rate, number of samples,
-  number of frames, target kb/s, PAM model id.
-- Each frame: 49 x 4-bit allocation codes, a 6-bit scalefactor for each band
-  that has bits, then the quantized values.
-- The end of the file is padded to a whole byte.
+*Improved PAM minus baseline PAM. Red = improved is clearly worse (ViSQOL ≥ 0.1 MOS lower).*
 
-## Reports and plots
+| ViSQOL (MOS) | 32 kb/s | 48 kb/s | 64 kb/s | 96 kb/s | 128 kb/s | 160 kb/s |
+|---|---|---|---|---|---|---|
+| speech: baseline → improved | 2.75 → 2.61 | 3.49 → 3.42 | 3.81 → 3.82 | 4.10 → 4.10 | 4.25 → 4.30 | 4.35 → 4.38 |
+| harpsichord: baseline → improved | 3.30 → 3.19 | 3.96 → 3.64 | 4.21 → 4.07 | 4.35 → 4.34 | 4.43 → 4.43 | 4.49 → 4.49 |
+| castanets (held-out): baseline → improved | 2.96 → 2.90 | 3.60 → 3.41 | 3.91 → 3.85 | 4.15 → 4.18 | 4.29 → 4.32 | 4.36 → 4.38 |
 
-```bash
-.venv/bin/python -m pytest                                   # all tests
-.venv/bin/python scripts/report_reconstruction.py            # MDCT check -> results/reconstruction.md
-.venv/bin/python scripts/plot_masking.py --file harpsichord.wav --time 2.0
-.venv/bin/python scripts/run_rates.py --file harpsichord.wav --rates 64 96 128
-```
+**Why.** Both PAMs have the same bits, so a PAM can only choose *which bands* get them.
+The improved PAM gives more bits near tones (2–5 kHz), as planned, but it takes them from
+the bands above 5 kHz. The error in 10–16 kHz grows and the coded bandwidth shrinks
+(harpsichord at 48 kb/s: 11.2 → 9.0 kHz). SNR hardly sees this, because those bands hold
+only 1–4 % of the energy, but ViSQOL and the log-spectral distance do.
 
-First results (harpsichord, baseline PAM), from `results/rates_harpsichord_baseline.md`:
+![Both PAMs on one harpsichord frame](figures/pam_compare_harpsichord_frame0094.png)
 
-| Target | Actual | File size | Ratio | SNR full band | SNR < 16 kHz |
-|---|---|---|---|---|---|
-| 64 kb/s | 64.000 kb/s | 80000 B | 12 : 1 | 13.32 dB | 14.30 dB |
-| 96 kb/s | 96.000 kb/s | 120000 B | 8 : 1 | 16.67 dB | 19.23 dB |
-| 128 kb/s | 128.000 kb/s | 160000 B | 6 : 1 | 19.21 dB | 25.65 dB |
+*Both masking curves and the bits per band on one harpsichord frame (t = 2.0 s).*
 
-SNR is not a measure of what we hear. A perceptual codec puts noise where
-the ear cannot hear it, so the SNR can be low while the sound is good.
-Bands above about 16 kHz get almost no bits, because the hearing threshold
-is very high there.
+![Rate and quality, harpsichord](figures/rate_quality_harpsichord.png)
 
-## Full comparison: baseline PAM vs improved PAM
+*Rate and quality for harpsichord, with the ffmpeg AAC and libopus anchors. Both of my PAMs
+are far below the anchors (at 64 kb/s: 3.81–4.21 vs 4.48–4.72 MOS).*
 
-```bash
-.venv/bin/python scripts/run_all.py          # about 15 s
-```
+**Listening test (ABX, blind, one listener, 10 trials each):** speech 32 kb/s 2/10,
+castanets 48 kb/s 5/10, harpsichord 48 kb/s 7/10. The rule written before the test needs
+9 of 10 (p < 0.05), so there is no clear evidence that I can hear a difference.
+The test page is `abx/index.html`; the results are in `results/abx.md`.
 
-This runs 2 models x 3 files x 6 rates (32, 48, 64, 96, 128, 160 kb/s),
-checks every output, measures it, and writes:
+All tables are in `results/` (`results.md`, `pam_comparison.md`, `conclusion.md`,
+`abx.md`) and all figures are in `figures/`.
 
-- `out/` - all `.bin` and decoded `.wav` files, named
-  `{source}_{model}_{target}k_actual{actual:.1f}k.bin / .wav`
-- `results/results.csv` and `results/results.md` - one row per output
-- `figures/rate_quality_<file>.png` - bit rate vs quality, one plot per file
+## Interactive demo
 
-Measures: SNR, segmental SNR, log-spectral distance, and SNR below 16 kHz.
-Checks: same length as the original, no delay, no gain (nothing is normalized).
+`docs/index.html` lets you pick a file and a rate, and switch between the original, the
+baseline PAM, the improved PAM and the AAC anchor **while it plays** (it keeps the
+position). When you drag the time line, it shows the spectrum, both masking curves and the
+real bits of each band for that frame. The bits are read from the `.bin` files.
 
-### Anchors (only for comparison)
+- Open it from your own copy: `docs/index.html` works straight from the disk, no server needed.
+- On GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) the
+  pictures work, but there is **no sound**: the audio (`docs/audio/`) is not in git
+  (see [Audio](#audio)). Run `scripts/make_demo.py` (or `reproduce.py`) to make it locally.
 
-The anchors are **not part of my codec**. They are made with ffmpeg
-(the native AAC encoder and libopus) at 64, 96 and 128 kb/s, only to show
-where my codec stands. They are decoded to 48 kHz mono WAV. Their encoder
-delay is removed with cross-correlation, and their level is not changed.
-Their actual rate includes the container (MP4 or Ogg). My codec never calls
-ffmpeg or any other encoder; a test checks this.
+## Audio
 
-### ViSQOL (MATLAB)
+The test audio comes from the **EBU SQAM** CD (Sound Quality Assessment Material,
+EBU Tech 3253). **The original files and all audio made from them are not in this
+repository** (`audio_raw/`, `audio_in/`, `out/`, `*.wav`, `*.bin`, `abx/audio.js`,
+`docs/audio/` and `submission/` are in `.gitignore`). Get the CD files from the EBU and
+put them in `audio_raw/` with these names:
 
-ViSQOL is a quality measure that tries to predict what listeners hear.
-After `run_all.py`, open MATLAB (needs Audio Toolbox) and run:
+| File in `audio_raw/` | SQAM track | Original format | Role |
+|---|---|---|---|
+| `speech.wav` | 49, female speech (English) | 44.1 kHz, 16-bit, 2 channels, 23 s | development |
+| `harpsichord.wav` | 40, harpsichord | 44.1 kHz, 16-bit, 2 channels, 53 s | development |
+| `castanets.wav` | 27, castanets | 44.1 kHz, 16-bit, 2 channels, 20 s | **held-out test file** |
 
-```matlab
-run('scripts/visqol_eval.m')
-```
+`scripts/prepare_audio.py` takes the first 10 seconds, mixes the two channels to mono,
+changes the rate to 48 kHz (×160/147) and saves 16-bit WAV files with exactly 480000
+samples in `audio_in/`.
 
-It writes `results/visqol.csv`. Then run:
+**Held-out file.** Castanets was never used to make a PAM decision. The PAM was frozen
+before castanets was run (git tag `pam-freeze` = commit `eb4d7c6`), and `run_all.py`
+warns if a PAM file changes after the tag. The hypothesis was written before the
+comparison: `results/hypothesis.md`.
 
-```bash
-.venv/bin/python scripts/add_visqol.py
-```
+## Rules of the comparison
 
-This checks that the scores belong to the current outputs, adds a ViSQOL column
-to `results/results.csv` and `results/results.md`, adds a ViSQOL panel to the plots,
-and runs `scripts/compare_pams.py`. That script writes `results/pam_comparison.md`
-(improved minus baseline, the hypothesis rules checked by code, and where the bits went)
-and `figures/pam_difference.png`.
-
-### Result
-
-The improved PAM did **not** make the codec better. By ViSQOL it is worse at
-32 - 64 kb/s (most at 48 kb/s for harpsichord: -0.32 MOS) and about the same at
-96 - 160 kb/s. None of the three rules in `results/hypothesis.md` is met.
-SNR does not show this: the improved PAM moves bits to the low bands, which hold
-most of the energy, and takes them from the 10 - 16 kHz bands. The full story is in
-`results/conclusion.md`.
-
-### Listening test (ABX)
-
-ViSQOL is a model, so the three clearest cases are checked by ear:
-speech 32 kb/s, harpsichord 48 kb/s and castanets 48 kb/s (baseline vs improved).
-In an ABX test you hear A, B and X. X is the same as A or as B, chosen at random.
-You say which one. If you are right much more often than by guessing, you can hear
-a difference.
-
-```bash
-.venv/bin/python scripts/make_abx.py      # writes abx/audio.js (about 8 MB, not in git)
-```
-
-Then open `abx/index.html` in a browser (no server needed). There are 10 trials
-per group, and the group order, A/B and X are random. File names are not shown.
-At the end the page shows the right answers and a p value for each group, and you
-can download a JSON file. Put it in `results/abx/` and run:
-
-```bash
-.venv/bin/python scripts/abx_summary.py   # writes results/abx.md
-```
-
-Rule (written before the test): one-sided exact binomial test, p < 0.05, so at least
-9 of 10 right in a group. (A binomial test asks: how likely is this many right
-answers by pure guessing?)
-
-Result (one listener, headphones): speech 2/10, castanets 5/10, harpsichord 7/10.
-No group reached 9 of 10, so I could not hear a clear difference between the two
-PAMs. Details: `results/abx.md` and `results/conclusion.md`.
-
-### Held-out file
-
-`castanets.wav` is the held-out test file. The PAM was frozen before it was
-run (git tag `pam-freeze`). `run_all.py` will not run without this tag.
-The hypothesis was written before the comparison: `results/hypothesis.md`.
+- Only the PAM differs. Bands, quantizer, bit allocation, file format and MDCT are the
+  same code, and both PAMs return the same type.
+- Same files, same target rates. The file header has a PAM id field of the same size for
+  both models, and the decoder does not need it.
+- The decoder reads only the `.bin` file and runs in a new Python process.
+- No existing encoder is used in the codec. ffmpeg is called only in `scripts/run_all.py`
+  for the anchors; a test checks that `src/codec/`, `encode.py` and `decode.py` never call it.
+- Outputs are never normalized.
 
 ## Folders
 
 | Folder | What is inside |
 |---|---|
-| `src/codec/` | The codec parts (MDCT, bands, models, quantizer, bit allocation, bitstream) |
+| `src/codec/` | The codec parts (MDCT, bands, PAMs, quantizer, bit allocation, bitstream) |
 | `encode.py`, `decode.py` | Command line tools |
-| `scripts/` | Batch jobs and plots |
-| `tests/` | Tests (run with `pytest`) |
-| `audio_raw/` | Original audio (not in git) |
-| `audio_in/` | Prepared 48 kHz mono audio (not in git) |
-| `audio_out/` | `.bin` files and decoded WAV files (not in git) |
-| `out/` | All outputs of `run_all.py`, mine and anchors (not in git) |
-| `abx/` | ABX listening test page (`audio.js` is made by `scripts/make_abx.py`, not in git) |
-| `results/` | Tables for the report; `results/abx/` holds the ABX result files |
-| `figures/` | Plots for the report |
-
-## Status
-
-- [x] Prepare test audio
-- [x] MDCT (perfect rebuild, max error about 2e-13)
-- [x] Bands (AAC 48 kHz long-window table, 49 bands)
-- [x] Baseline PAM
-- [x] Improved PAM (MPEG-1 Model 1 tonal / noise maskers)
-- [x] Quantizer and bit allocation (with bit reservoir)
-- [x] Bitstream, encoder and decoder
-- [x] Tests and first plots
-- [x] Compare the two PAMs: SNR, segmental SNR, spectral distance, anchors
-- [x] ViSQOL scores and the conclusion (`results/conclusion.md`)
-- [x] ABX listening test page (`abx/index.html`)
-- [x] ABX test done; result in `results/abx.md` and `results/conclusion.md`
+| `scripts/` | Batch jobs, plots, `reproduce.py`, `make_demo.py`, `make_submission.py` |
+| `tests/` | Tests (`pytest`) |
+| `results/` | Tables for the report; `results/abx/` holds the ABX result file |
+| `figures/` | Figures for the report |
+| `docs/` | Interactive demo page (`docs/data/` in git, `docs/audio/` not) |
+| `abx/` | ABX listening test page (`audio.js` not in git) |
+| `audio_raw/`, `audio_in/`, `audio_out/`, `out/` | Audio and codec outputs (not in git) |
+| `submission/` | Course hand-in made by `scripts/make_submission.py` (not in git) |
