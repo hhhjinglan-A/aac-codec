@@ -226,6 +226,7 @@ README 重新整理成：项目介绍、mermaid 系统框图、安装、一条�
 公开的网页上“Original”按钮会自动变灰并写“not published (EBU recording)”，其他三个版本照常无缝切换；本地运行 `make_demo.py` 后原始片段也能听。
 网页页脚和 README 加了音频出处说明：“Audio excerpts from EBU SQAM (Tech 3253), used for non-commercial research and evaluation only. If you are the rights holder and want these removed, please contact me.”
 推送前检查：被跟踪的文件里没有 wav/bin/m4a/opus 等音频，没有原始片段，最大的文件约 3.8 MB；全部历史里没有电脑路径和邮箱字符串。
+2026-11-16 推送到公开仓库 https://github.com/hhhjinglan-A/aac-codec（main 和 `pam-freeze` 标签），GitHub Pages 从 `main` 的 `docs/` 发布：https://hhhjinglan-a.github.io/aac-codec/ ；我在浏览器里打开线上网页检查过：数据能加载，三个解码版本能播放和无缝切换，Original 按钮变灰，页脚有出处说明。
 
 ---
 
