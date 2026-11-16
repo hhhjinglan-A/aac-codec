@@ -202,9 +202,25 @@ changes the rate to 48 kHz (×160/147) and saves 16-bit WAV files with exactly 4
 samples in `audio_in/`.
 
 **Held-out file.** Castanets was never used to make a PAM decision. The PAM was frozen
-before castanets was run (git tag `pam-freeze` = commit `eb4d7c6`), and `run_all.py`
+before castanets was run (git tag `pam-freeze` = commit `3804525`), and `run_all.py`
 warns if a PAM file changes after the tag. The hypothesis was written before the
 comparison: `results/hypothesis.md`.
+
+**Commit hashes changed once.** Before this repository was made public (2026-11-16), the
+author email of every commit was changed to a GitHub noreply address. A commit hash
+depends on the email, so every hash changed. **Nothing else changed:** each commit has the
+same files (the same tree), the same author and commit times, and the same message. In
+the freeze commit, `pam_baseline.py`, `pam_improved.py` and `hypothesis.md` are
+byte-identical to the old commit, and it is still earlier than every result commit.
+The full list is in `NOTES.md`.
+
+| What | Old hash | New hash | Time (unchanged) |
+|---|---|---|---|
+| Hypothesis written (`results/hypothesis.md`) and improved PAM | `5b7259e` | `46b2a71` | 2026-11-15 03:37 (-0500) |
+| **PAM freeze** (tag `pam-freeze`) | `eb4d7c6` | `3804525` | 2026-11-15 03:38 (-0500) |
+| First full run, castanets included | `b444807` | `730a33c` | 2026-11-15 03:44 (-0500) |
+| ViSQOL results and hypothesis check | `4b732a8` | `8989f79` | 2026-11-15 13:21 (-0500) |
+| ABX listening test result | `5f19d6b` | `cbc0315` | 2026-11-15 23:17 (-0500) |
 
 ## Rules of the comparison
 

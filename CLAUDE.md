@@ -62,7 +62,7 @@
 - `audio_in/`：由 `scripts/prepare_audio.py` 生成。48 kHz、单声道、16-bit PCM，每段**正好 480000 个样本**（10 秒）。
 - `audio_out/`：单独实验的编解码输出（`.bin` 和解码后的 `.wav`）。
 - `out/`：`scripts/run_all.py` 的全部输出（我的编解码器 + 对照组），文件名 `{source}_{model}_{target}k_actual{actual:.1f}k.*`。
-- PAM 已冻结：git 标签 `pam-freeze` = commit `eb4d7c6`。之后如果再改 `pam_*.py`，`run_all.py` 会警告，报告里必须写明。
+- PAM 已冻结：git 标签 `pam-freeze` = commit `3804525`（2026-11-16 改提交邮箱前是 `eb4d7c6`，内容和时间都没变，对照表见 NOTES.md）。之后如果再改 `pam_*.py`，`run_all.py` 会警告，报告里必须写明。
 - 音频和 `.bin` 文件不提交到 git（见 `.gitignore`），都可以用脚本重新生成。
 
 ---

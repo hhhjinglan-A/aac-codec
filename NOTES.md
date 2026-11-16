@@ -118,7 +118,7 @@ The baseline treats tonal parts of the sound as noise, so it overestimates how m
 
 ## PAM 冻结记录
 
-PAM 在 2026-11-15 冻结于 commit `eb4d7c6`（git 标签 `pam-freeze`），之后才第一次在 castanets 上运行。
+PAM 在 2026-11-15 冻结于 commit `3804525`（git 标签 `pam-freeze`），之后才第一次在 castanets 上运行。
 冻结前没有调任何参数：7 dB、两个偏移量和邻域距离都直接取自 MPEG-1 Model 1。
 
 ---
@@ -226,6 +226,40 @@ README 重新整理成：项目介绍、mermaid 系统框图、安装、一条�
 公开的网页上“Original”按钮会自动变灰并写“not published (EBU recording)”，其他三个版本照常无缝切换；本地运行 `make_demo.py` 后原始片段也能听。
 网页页脚和 README 加了音频出处说明：“Audio excerpts from EBU SQAM (Tech 3253), used for non-commercial research and evaluation only. If you are the rights holder and want these removed, please contact me.”
 推送前检查：被跟踪的文件里没有 wav/bin/m4a/opus 等音频，没有原始片段，最大的文件约 3.8 MB；全部历史里没有电脑路径和邮箱字符串。
+
+---
+
+## 改提交邮箱和新旧提交编号对照（2026-11-16）
+
+公开仓库之前，把全部 22 个提交的作者和提交者邮箱从 163 邮箱改成了 GitHub 的 noreply 邮箱（`git filter-branch --env-filter`，只改邮箱）；以后的提交只在本项目里用这个邮箱（`git config --local`），电脑的全局设置没有改。
+提交编号是根据内容、时间、作者等算出来的，邮箱一变，编号就全部变了；但我逐个核对过：每个提交的文件（tree）、作者时间、提交时间、名字和提交说明都和原来完全一样。
+`pam-freeze` 是带注释的标签，也重新建在新的冻结提交 `3804525` 上，标签时间保留原来的 2026-11-15 03:38:35（-0500）；新冻结提交里的 `pam_baseline.py`、`pam_improved.py` 和 `hypothesis.md` 与原来逐字节相同，时间比第一个结果提交早 6 分钟，假设提交更早。
+改写前的完整历史打包备份在本机（git bundle），没有推送。文件里引用旧编号 `eb4d7c6` 的地方都改成了新编号。
+
+| # | 旧编号 | 新编号 | 作者时间（未变） | 提交说明 |
+|---|---|---|---|---|
+| 1 | `82e6bb1` | `c22d1be` | 2026-11-15 03:10 (-0500) | Add project rules, requirements and gitignore |
+| 2 | `3179240` | `2044ad5` | 2026-11-15 03:12 (-0500) | Add prepare_audio script, README and NOTES |
+| 3 | `3687760` | `9df9697` | 2026-11-15 03:20 (-0500) | Add MDCT with sine window and TDAC, tests and reconstruction report |
+| 4 | `d0ce50c` | `bc8686c` | 2026-11-15 03:20 (-0500) | Add AAC 48 kHz scalefactor band table with Bark values |
+| 5 | `3e71d2d` | `79af26b` | 2026-11-15 03:22 (-0500) | Add baseline PAM (Terhardt ATH, Schroeder spreading, noise offset) and masking plot |
+| 6 | `8098ede` | `f05599d` | 2026-11-15 03:23 (-0500) | Add 1.5 dB scalefactors and midtread uniform quantizer |
+| 7 | `6ea92fb` | `f2fe368` | 2026-11-15 03:24 (-0500) | Add greedy NMR bit allocation and bit reservoir |
+| 8 | `e9920b9` | `0592862` | 2026-11-15 03:25 (-0500) | Add BitWriter/BitReader, file header and frame format |
+| 9 | `4606a13` | `41e565d` | 2026-11-15 03:28 (-0500) | Add encode.py and decode.py with end-to-end tests |
+| 10 | `9d011a5` | `f37a152` | 2026-11-15 03:30 (-0500) | Add run_rates script, harpsichord rate results and bits-per-band plot |
+| 11 | `5b7259e` | `46b2a71` | 2026-11-15 03:37 (-0500) | Add improved PAM (Model 1 tonal/noise maskers) and write the hypothesis（假设） |
+| 12 | `eb4d7c6` | `3804525` | 2026-11-15 03:38 (-0500) | Add PAM comparison plot (harpsichord frame 94)（pam-freeze） |
+| 13 | `53b1010` | `ed35463` | 2026-11-15 03:44 (-0500) | Add quality metrics: SNR, segmental SNR, LSD, alignment and gain check |
+| 14 | `b444807` | `730a33c` | 2026-11-15 03:44 (-0500) | Add run_all comparison with AAC/Opus anchors, ViSQOL script and rate-quality plots |
+| 15 | `4b732a8` | `8989f79` | 2026-11-15 13:21 (-0500) | Add ViSQOL results and compare the two PAMs against the hypothesis rules |
+| 16 | `d5336a8` | `5ae043e` | 2026-11-15 14:52 (-0500) | Add ABX listening test page and scripts to summarize its results |
+| 17 | `5f19d6b` | `cbc0315` | 2026-11-15 23:17 (-0500) | Add ABX listening test result and merge it into the conclusion |
+| 18 | `4d04eb8` | `73536c1` | 2026-11-15 23:32 (-0500) | Add demo page, one-command reproduce script and submission builder |
+| 19 | `22a6fe4` | `154b734` | 2026-11-15 23:37 (-0500) | Add report.md and rewrite README with diagram, reproduce command and audio notes |
+| 20 | `f7d5880` | `b086295` | 2026-11-15 23:39 (-0500) | Explain why audio_raw is ignored and fix a figure description |
+| 21 | `37f9c33` | `f03777e` | 2026-11-15 23:48 (-0500) | Add reconstruction, spectrogram and system diagram figures to report and README |
+| 22 | `dee4df8` | `dfa3e73` | 2026-11-15 23:50 (-0500) | Publish decoded demo audio with EBU SQAM attribution; keep originals local |
 
 ---
 

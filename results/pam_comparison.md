@@ -8,7 +8,7 @@ All numbers are **improved minus baseline**, same file, same target rate, same c
 - LSD is shown as *baseline - improved*, so a positive number means the improved PAM is better here too.
 - SNR vs ViSQOL: *agree* = same answer; *differ* = one sees a clear change, the other does not; *OPPOSITE* = one says better, the other says worse.
 - Bits >= 5 kHz = share of the value bits in bands that start at or above 5 kHz. Bandwidth = median top edge of the highest band that has bits (read from the allocation codes in the `.bin` files).
-- PAM frozen at `eb4d7c6` (tag `pam-freeze`); the PAM was not changed after the tag.
+- PAM frozen at `3804525` (tag `pam-freeze`); the PAM was not changed after the tag.
 
 ## Rules written before ViSQOL was run (`results/hypothesis.md`)
 

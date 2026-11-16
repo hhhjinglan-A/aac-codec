@@ -161,7 +161,9 @@ mostly higher above about 4 kHz, and the improved PAM codes 29 bands instead of 
 | harpsichord | development: may be used to look at the PAM |
 | castanets | **held-out** final test file: never used for any PAM decision |
 
-The PAM was **frozen** before castanets was run: git tag `pam-freeze` = commit `eb4d7c6`.
+The PAM was **frozen** before castanets was run: git tag `pam-freeze` = commit `3804525`
+(it was `eb4d7c6` before the commit email was changed for publishing; the content and
+the time are the same, see the table in `README.md`).
 The PAM files have not changed since then.
 
 **Runs.** 2 PAMs × 3 files × 6 target rates (32, 48, 64, 96, 128, 160 kb/s) = 36 encodes
@@ -466,4 +468,4 @@ only by how its masking curve looks near tones.
 
 Code, data and the interactive demo: see `README.md`. All tables in this report come from
 files in `results/`; all figures are in `figures/`. Nothing in the PAM was changed after
-the freeze tag `pam-freeze` (commit `eb4d7c6`).
+the freeze tag `pam-freeze` (commit `3804525`, formerly `eb4d7c6`).

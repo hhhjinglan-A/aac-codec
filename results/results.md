@@ -7,7 +7,7 @@
 - SNR / segSNR (1024-sample segments, limited to [-10, 35] dB) / LSD (log-spectral distance, 2048-point Hann, floor at the 16-bit noise level) / SNR < 16 kHz (MDCT bands below 16 kHz). Higher is better, except LSD.
 - Checks = same length as the original, no delay left (cross-correlation lag 0), no gain: estimated gain <x,y>/<y,y> within +-0.5 dB (nothing is normalized). Level = RMS change in dB, for information only: it is negative at low rates because the codec sets coefficients to zero, which is not a gain. Clip = samples at 16-bit full scale in the output (clipping is reported, not hidden).
 - ViSQOL = MOS from MATLAB Audio Toolbox `visqol()` in audio mode at 48 kHz (scale 1 - 5, higher is better), from `results/visqol.csv`. It tries to predict what listeners hear, so it is the main measure for the PAM comparison.
-- PAM frozen at commit `eb4d7c6` (git tag `pam-freeze`) before castanets was run.
+- PAM frozen at commit `3804525` (git tag `pam-freeze`) before castanets was run.
 
 ## speech
 

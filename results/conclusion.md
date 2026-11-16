@@ -8,7 +8,7 @@ the run. They are not changed.
 - All numbers: `results/pam_comparison.md` (made by `scripts/compare_pams.py`).
 - Listening test: `results/abx.md` (made by `scripts/abx_summary.py` from `results/abx/*.json`).
 - Figure: `figures/pam_difference.png`. Rate-quality plots: `figures/rate_quality_*.png`.
-- The PAM was frozen at commit `eb4d7c6` (tag `pam-freeze`) and was not changed after that.
+- The PAM was frozen at commit `3804525` (tag `pam-freeze`) and was not changed after that.
 
 ## Short answer
 
