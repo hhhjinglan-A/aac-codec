@@ -278,7 +278,7 @@ README 重新整理成：项目介绍、mermaid 系统框图、安装、一条�
 交给老师的版本是“PDF + zip”：PDF 第一页是封面，写明三个在线链接（代码、演示网页、Release）、三句话总结，以及一张“作业要求 → 在报告哪一节 / 哪张图表 / zip 哪个文件夹”的对照表，老师一眼就能看到每项要求在哪里；后面是完整的 report.md。
 做法：用 GitHub 的 Markdown 渲染（README 模式，表格正常、段落不乱断行）把封面和报告转成网页，加上打印样式（A4、页码、10 列以上的宽表自动缩小字号），再用本机 Chrome 无头模式打印成 PDF（用临时的浏览器配置，不影响平时用的 Chrome）。
 图片外面的本地链接会被去掉、相对链接改成 GitHub 地址，所以 PDF 里没有电脑路径；脚本还会检查封面里提到的每个“Section / Figure / Table 编号”在报告里真的存在。
-PDF 只给老师，不进 git（`pdf/` 在 `.gitignore` 里）；`make_submission.py` 只放一份：`3_evaluation_report/report.pdf`（那里不再放内容相同的 report.md，Markdown 原文在 `4_code/` 里），zip 的 README 第一句就指向它。GitHub 仓库是给以后找工作展示用的版本。
+PDF 只给老师，不进 git（`pdf/` 在 `.gitignore` 里）；`make_submission.py` 只放一份 PDF，在 zip 的最上层（`report.pdf`，老师一打开就能看到），`3_evaluation_report/` 里放图和完整表格，Markdown 原文在 `4_code/` 里；zip 不含 macOS 的 `.DS_Store` 和 `__MACOSX`，最上层文件夹名和 zip 文件名一致。GitHub 仓库是给以后找工作展示用的版本。
 
 ---
 

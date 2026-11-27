@@ -55,7 +55,9 @@ def test_submission_zip(tmp_path):
     (folder / "a").mkdir(parents=True)
     (folder / "README.md").write_text("x")
     (folder / "a" / "b.txt").write_text("y")
-    size = make_submission.zip_folder(folder, tmp_path / "s.zip", top="top")
+    (folder / "a" / ".DS_Store").write_text("mac")            # left out
+    (folder / "a" / "._b.txt").write_text("mac")              # left out
+    size = make_submission.zip_folder(folder, tmp_path / "hand_in.zip")
     assert size > 0
-    with zipfile.ZipFile(tmp_path / "s.zip") as z:
-        assert sorted(z.namelist()) == ["top/README.md", "top/a/b.txt"]
+    with zipfile.ZipFile(tmp_path / "hand_in.zip") as z:
+        assert sorted(z.namelist()) == ["hand_in/README.md", "hand_in/a/b.txt"]

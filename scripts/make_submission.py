@@ -16,7 +16,7 @@ only copies files that are already in the project.
 
 Run (after scripts/run_all.py and scripts/add_visqol.py):
     .venv/bin/python scripts/make_submission.py
-    .venv/bin/python scripts/make_submission.py --zip ../aac-codec-submission.zip   # also zip it
+    .venv/bin/python scripts/make_submission.py --zip ../aac_codec_submission.zip   # also zip it
 """
 
 import argparse
@@ -121,10 +121,9 @@ PDF_NAME = "report.pdf"
 
 
 def report_folder(out, root=ROOT, pdf=PDF):
-    """The report once: as PDF when it exists, else as report.md. Plus figures and full tables."""
-    if pdf.exists():
-        copy(pdf, out / PDF_NAME)
-    else:
+    """Figures and full tables. The report itself is report.pdf at the top of the hand-in;
+    only when there is no PDF does report.md go here instead."""
+    if not pdf.exists():
         copy(root / "report.md", out / "report.md")
     copy(root / "figures", out / "figures")
     copy(root / "results", out / "results")
@@ -137,15 +136,15 @@ def code_folder(out, root=ROOT):
 
 
 def write_index(out, num_audio, has_pdf=False):
-    start = (f"**The report is `{REPORT}/{PDF_NAME}`.** Its first page shows where each part of the\n"
-             "assignment is. The folders below have everything else.\n\n") if has_pdf else ""
+    start = (f"**Start with `{PDF_NAME}`** (here, at the top): the full report. Its first page shows\n"
+             "where each part of the assignment is. The folders below have everything else.\n\n") if has_pdf else ""
     text = f"""# Submission: AAC-style perceptual audio codec
 
 {start}| Part of the assignment | Folder | What is inside |
 |---|---|---|
 | 1. Audio outputs | `{AUDIO}/` | {num_audio} files: input excerpts, `.bin` + decoded WAV for both PAMs at 32 - 160 kb/s, AAC/Opus anchors. Table in `{AUDIO}/README.md`. |
 | 2. Masking curves | `{MASKING}/` | Masking curve figures for the baseline and improved PAM. |
-| 3. Evaluation report | `{REPORT}/` | `{PDF_NAME}` (the report), `figures/` (all figures in full size) and `results/` (the full result tables). |
+| 3. Evaluation report | `{PDF_NAME}` and `{REPORT}/` | `{PDF_NAME}` is the report. `{REPORT}/` has `figures/` (all figures in full size) and `results/` (the full result tables). |
 | 4. Reproducible code | `{CODE}/` | The codec, tests and scripts. `README.md` explains setup; `scripts/reproduce.py` makes every result again. |
 
 Made by `scripts/make_submission.py`. The audio comes from the EBU SQAM test recordings
@@ -154,13 +153,17 @@ and is only for this hand-in; it is not published.
     (out / "README.md").write_text(text)
 
 
-def zip_folder(folder, zip_path, top="aac-codec-submission"):
-    """Zip every file in `folder` under one top folder name. Returns the zip size in bytes."""
+def zip_folder(folder, zip_path, top=None):
+    """Zip every file in `folder` under one top folder (default: the zip's name).
+
+    macOS extras (.DS_Store, ._* files) are left out. Returns the zip size in bytes.
+    """
     zip_path = Path(zip_path)
+    top = top or zip_path.stem
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for f in sorted(folder.rglob("*")):
-            if f.is_file():
+            if f.is_file() and f.name != ".DS_Store" and not f.name.startswith("._"):
                 z.write(f, f"{top}/{f.relative_to(folder).as_posix()}")
     return zip_path.stat().st_size
 
@@ -180,7 +183,9 @@ def main(argv=None):
     report_folder(OUT / REPORT)
     code_folder(OUT / CODE)
     has_pdf = PDF.exists()
-    if not has_pdf:
+    if has_pdf:
+        copy(PDF, OUT / PDF_NAME)            # one copy only, at the top, so it is seen first
+    else:
         print("note: pdf/aac-codec-report.pdf is missing; run scripts/make_pdf.py to add the PDF")
     write_index(OUT, num_audio, has_pdf)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6
