@@ -20,6 +20,7 @@ its own Python process, so you can also run any step by hand.
   abx         scripts/abx_summary.py            results/abx.md (from results/abx/*.json)
   abx_page    scripts/make_abx.py               abx/audio.js (audio for the ABX page)
   demo        scripts/make_demo.py              docs/data/ and docs/audio/ (demo page)
+  pdf         scripts/make_pdf.py               PDF report with a cover page (needs gh and Chrome)
   submission  scripts/make_submission.py        submission/ folder
   release     scripts/make_release.py           release zip (decoded outputs at 64/96/128 kb/s)
 
@@ -76,6 +77,7 @@ STEPS = [
     ("abx", None, "results/abx.md"),
     ("abx_page", script("make_abx.py"), "abx/audio.js"),
     ("demo", script("make_demo.py"), "docs/data/, docs/audio/"),
+    ("pdf", script("make_pdf.py"), "pdf/aac-codec-report.pdf (needs gh and Google Chrome)"),
     ("submission", script("make_submission.py"), "submission/"),
     ("release", script("make_release.py"), "release/aac-codec-v1.0-outputs.zip"),
 ]

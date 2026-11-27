@@ -31,3 +31,6 @@ submission/
 
 # Release zip (uploaded to GitHub Releases; made by scripts/make_release.py)
 release/
+
+# PDF report for the hand-in (made by scripts/make_pdf.py; only for the teacher)
+pdf/

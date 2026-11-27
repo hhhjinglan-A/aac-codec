@@ -116,7 +116,13 @@ def masking_folder(out, root=ROOT):
     (out / "README.md").write_text("\n".join(lines) + "\n")
 
 
-def report_folder(out, root=ROOT):
+PDF = ROOT / "pdf" / "aac-codec-report.pdf"     # made by scripts/make_pdf.py
+PDF_NAME = "report.pdf"
+
+
+def report_folder(out, root=ROOT, pdf=PDF):
+    if pdf.exists():
+        copy(pdf, out / PDF_NAME)
     copy(root / "report.md", out / "report.md")
     copy(root / "figures", out / "figures")
     copy(root / "results", out / "results")
@@ -128,14 +134,16 @@ def code_folder(out, root=ROOT):
             copy(root / p, out / p)
 
 
-def write_index(out, num_audio):
+def write_index(out, num_audio, has_pdf=False):
+    start = (f"**Start with `{PDF_NAME}`**: the full report. Its first page shows where each part of the\n"
+             "assignment is. The folders below have everything else.\n\n") if has_pdf else ""
     text = f"""# Submission: AAC-style perceptual audio codec
 
-| Part of the assignment | Folder | What is inside |
+{start}| Part of the assignment | Folder | What is inside |
 |---|---|---|
 | 1. Audio outputs | `{AUDIO}/` | {num_audio} files: input excerpts, `.bin` + decoded WAV for both PAMs at 32 - 160 kb/s, AAC/Opus anchors. Table in `{AUDIO}/README.md`. |
 | 2. Masking curves | `{MASKING}/` | Masking curve figures for the baseline and improved PAM. |
-| 3. Evaluation report | `{REPORT}/` | `report.md` (with `figures/` and the full result tables in `results/`). |
+| 3. Evaluation report | `{PDF_NAME}`, `{REPORT}/` | The report as PDF; the same report as `report.md` with `figures/` and the full result tables in `results/`. |
 | 4. Reproducible code | `{CODE}/` | The codec, tests and scripts. `README.md` explains setup; `scripts/reproduce.py` makes every result again. |
 
 Made by `scripts/make_submission.py`. The audio comes from the EBU SQAM test recordings
@@ -169,7 +177,12 @@ def main(argv=None):
     masking_folder(OUT / MASKING)
     report_folder(OUT / REPORT)
     code_folder(OUT / CODE)
-    write_index(OUT, num_audio)
+    has_pdf = PDF.exists()
+    if has_pdf:
+        copy(PDF, OUT / PDF_NAME)
+    else:
+        print("note: pdf/aac-codec-report.pdf is missing; run scripts/make_pdf.py to add the PDF")
+    write_index(OUT, num_audio, has_pdf)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6
     print(f"Wrote {OUT.relative_to(ROOT)}/ ({size:.0f} MB, {num_audio} audio files)")
     if args.zip:
