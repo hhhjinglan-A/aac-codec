@@ -15,7 +15,8 @@ allocation: the improved PAM moves bits from the bands above 5 kHz (for the musi
 10–16 kHz) to lower bands, so the high bands get more error and the coded bandwidth gets
 smaller. SNR does not see this, but ViSQOL and the log-spectral
 distance do. In a blind ABX test (one listener, 10 trials per case) I could not hear a
-difference in any of the three cases.
+difference in any of the three cases, and in informal listening at 64–128 kb/s neither
+model sounded different from the original.
 
 ---
 
@@ -338,29 +339,51 @@ often chose "A" (guessing 2 or fewer has a two-sided p of 0.11); the improved sp
 
 ## 7. Listening observations
 
-*Table 7. Informal listening with headphones (to be filled in). ViSQOL is given for
-reference.*
+*Table 7. Every required condition of my codec (3 files × 64, 96, 128 kb/s × 2 PAMs).
+File size is the real `.bin` size, so the header, side information and padding are
+included. Compression ratio = 768 kb/s / actual rate. "Improved vs baseline" uses ViSQOL:
+a difference of 0.1 MOS or more is better or worse, a smaller one is no clear change.
+Listening: informal and **not blind**, one listener (me), Audio-Technica ATH-M50X headphones.
+Limitations: the top of the coded band (median over frames; higher bands get no bits) and
+the share of the file that is side information.*
 
-| Source | Rate (kb/s) | PAM | ViSQOL | What I hear |
-|---|---|---|---|---|
-| speech | 64 | baseline | 3.806 | |
-| speech | 64 | improved | 3.821 | |
-| speech | 96 | baseline | 4.100 | |
-| speech | 96 | improved | 4.104 | |
-| speech | 128 | baseline | 4.250 | |
-| speech | 128 | improved | 4.299 | |
-| harpsichord | 64 | baseline | 4.209 | |
-| harpsichord | 64 | improved | 4.066 | |
-| harpsichord | 96 | baseline | 4.349 | |
-| harpsichord | 96 | improved | 4.336 | |
-| harpsichord | 128 | baseline | 4.428 | |
-| harpsichord | 128 | improved | 4.428 | |
-| castanets | 64 | baseline | 3.911 | |
-| castanets | 64 | improved | 3.849 | |
-| castanets | 96 | baseline | 4.146 | |
-| castanets | 96 | improved | 4.179 | |
-| castanets | 128 | baseline | 4.285 | |
-| castanets | 128 | improved | 4.317 | |
+| Source | PAM | Target (kb/s) | File size (bytes) | Actual (kb/s) | Compression ratio | ViSQOL | Improved vs baseline | What I hear | Limitations |
+|---|---|---|---|---|---|---|---|---|---|
+| speech | baseline | 64 | 80000 | 64.00 | 12.0 : 1 | 3.806 | reference | Sounds the same as the original to me. | Top coded band ≈ 11.2 kHz; side info 27 % |
+| speech | improved | 64 | 80000 | 64.00 | 12.0 : 1 | 3.821 | no clear change (+0.015) | Same as baseline. I hear no difference. | Top coded band ≈ 11.2 kHz; side info 27 % |
+| speech | baseline | 96 | 120000 | 96.00 | 8.0 : 1 | 4.100 | reference | Same as the original. | Top coded band ≈ 12.8 kHz; side info 19 % |
+| speech | improved | 96 | 120000 | 96.00 | 8.0 : 1 | 4.104 | no clear change (+0.004) | Same as baseline. | Top coded band ≈ 12.8 kHz; side info 19 % |
+| speech | baseline | 128 | 160000 | 128.00 | 6.0 : 1 | 4.250 | reference | Same as the original. | Top coded band ≈ 14.2 kHz; side info 15 % |
+| speech | improved | 128 | 160000 | 128.00 | 6.0 : 1 | 4.299 | no clear change (+0.049) | Same as baseline. | Top coded band ≈ 14.2 kHz; side info 15 % |
+| harpsichord | baseline | 64 | 80000 | 64.00 | 12.0 : 1 | 4.209 | reference | Same as the original. The sound is bright (at 32 kb/s it is dull). | Top coded band ≈ 12.0 kHz; side info 25 % |
+| harpsichord | improved | 64 | 80000 | 64.00 | 12.0 : 1 | 4.066 | **worse** (−0.143) | Same as baseline. | Top coded band ≈ 11.2 kHz; side info 25 % |
+| harpsichord | baseline | 96 | 120000 | 96.00 | 8.0 : 1 | 4.349 | reference | Same as the original. | Top coded band ≈ 13.5 kHz; side info 18 % |
+| harpsichord | improved | 96 | 120000 | 96.00 | 8.0 : 1 | 4.336 | no clear change (−0.014) | Same as baseline. | Top coded band ≈ 13.5 kHz; side info 18 % |
+| harpsichord | baseline | 128 | 160000 | 128.00 | 6.0 : 1 | 4.428 | reference | Same as the original. | Top coded band ≈ 14.2 kHz; side info 14 % |
+| harpsichord | improved | 128 | 160000 | 128.00 | 6.0 : 1 | 4.428 | no clear change (−0.000) | Same as baseline. | Top coded band ≈ 14.2 kHz; side info 14 % |
+| castanets (held-out) | baseline | 64 | 80000 | 64.00 | 12.0 : 1 | 3.911 | reference | Same as the original. The hits are bright and strong (at 32 kb/s they are dull and soft). | Top coded band ≈ 10.5 kHz; side info 27 % |
+| castanets (held-out) | improved | 64 | 80000 | 64.00 | 12.0 : 1 | 3.849 | no clear change (−0.063) | Same as baseline. | Top coded band ≈ 10.5 kHz; side info 27 % |
+| castanets (held-out) | baseline | 96 | 120000 | 96.00 | 8.0 : 1 | 4.146 | reference | Same as the original. | Top coded band ≈ 13.5 kHz; side info 19 % |
+| castanets (held-out) | improved | 96 | 120000 | 96.00 | 8.0 : 1 | 4.179 | no clear change (+0.033) | Same as baseline. | Top coded band ≈ 13.5 kHz; side info 19 % |
+| castanets (held-out) | baseline | 128 | 160000 | 128.00 | 6.0 : 1 | 4.285 | reference | Same as the original. | Top coded band ≈ 14.2 kHz; side info 15 % |
+| castanets (held-out) | improved | 128 | 160000 | 128.00 | 6.0 : 1 | 4.317 | no clear change (+0.032) | Same as baseline. | Top coded band ≈ 14.2 kHz; side info 15 % |
+
+At 64, 96 and 128 kb/s, I could not hear a difference from the original for any source.
+I also could not hear a difference between the baseline and improved PAM. This agrees with
+ViSQOL, where the two models differ by less than 0.15 at 64 kb/s and less than 0.05 at 96
+and 128 kb/s. It also agrees with the blind ABX test (Section 6.5): even at 32 and 48 kb/s,
+where the ViSQOL drops are the largest, I could not tell the two models apart (14 of 30 right).
+
+To check that I could hear coding problems at all, I also listened at 32 kb/s. There,
+speech has clear hiss, the harpsichord sounds dull, and the castanet hits sound dull and
+soft. At 64 kb/s these problems are gone: the harpsichord is bright again, and the castanet
+hits are bright and strong, as if the gain was turned up. The gain did not change (the
+estimated gain is within ±0.5 dB at every rate); what comes back is the high band. The dull
+sound at 32 kb/s matches the data: at low rates the high bands get no bits. The coded
+bandwidth is only 6.2–8.2 kHz at 32 kb/s, but 10.5–12.0 kHz at 64 kb/s. (The RMS level at
+32 kb/s is 0.6–1.0 dB below the original only because these empty bands are missing.)
+
+These were informal, non-blind observations by one listener with headphones.
 
 ## 8. Rate discrepancies
 
@@ -399,6 +422,8 @@ quality gap.
 - **The ABX test is small.** One listener, 10 trials per case, no short loops. A listener
   who is really right 70 % of the time would pass (9 or 10 right) only 15 % of the time.
   So "no clear evidence" does not mean "no difference".
+- **The listening notes in Section 7 are informal.** They are not blind, and there is only
+  one listener (me).
 - **The codec is simple.** No entropy coding (side information is 44 % of the file at
   32 kb/s), no noise filling, no block switching (long windows only, so castanets can get
   pre-echo), no temporal noise shaping.
@@ -443,9 +468,38 @@ and about the same at 96–160 kb/s. It did what I expected near tones, but bits
 from the bands above 5 kHz, the error in 10–16 kHz grew and the coded bandwidth got smaller.
 A likely cause is its critical-band noise maskers, which carry the total power of wide
 high bands. SNR could not see this; ViSQOL and LSD could.
-In a small blind ABX test I could not hear the difference. So the change is a small loss,
-not a gain. The main lesson is that a PAM must be judged by where it sends the bits, not
+In a small blind ABX test I could not hear the difference, and at 64–128 kb/s I could not
+hear either model differ from the original. So the change is a small loss by ViSQOL, not a
+gain, and the loss is hard to hear. The main lesson is that a PAM must be judged by where it sends the bits, not
 only by how its masking curve looks near tones.
+
+## 12. Use of AI
+
+I used an AI coding assistant (Claude Code, by Anthropic) in this project, as the
+assignment allows. I am responsible for the results in this report.
+
+**What the AI did**
+
+- It wrote most of the code: the codec, the tests, the scripts, the figures and the two
+  web pages (ABX test and demo).
+- It followed a list of fixed rules that I wrote before the work started (`CLAUDE.md`):
+  the MDCT settings, no existing encoder in the codec, a decoder that reads only the `.bin`
+  file, a fair comparison where only the PAM changes, and castanets as the held-out file.
+- It ran the experiments and drafted the tables, the notes and this report.
+
+**What I did and checked**
+
+- I set the goals and the rules, chose the PAM improvement, and asked for the hypothesis
+  and its pass/fail rules to be written and committed before the full test.
+- I ran ViSQOL in MATLAB, did the blind ABX test, and wrote the listening notes in
+  Section 7. The ABX and listening results come from my own ears, not from the AI.
+- I did not take the AI's word for the results. They rest on checks that anyone can run
+  again: automatic tests (for example perfect reconstruction for many signal lengths,
+  decoding in a new process without the original audio, and no external encoder in the
+  codec), bit rates read from the real file sizes, and `scripts/reproduce.py`, which makes
+  every table and figure again and gives the same files.
+- I decided what to publish (only decoded audio, with the EBU attribution) and had the
+  repository checked for original audio and personal information before it went public.
 
 ## References
 
