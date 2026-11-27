@@ -16,10 +16,13 @@ only copies files that are already in the project.
 
 Run (after scripts/run_all.py and scripts/add_visqol.py):
     .venv/bin/python scripts/make_submission.py
+    .venv/bin/python scripts/make_submission.py --zip ../aac-codec-submission.zip   # also zip it
 """
 
+import argparse
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -141,7 +144,21 @@ and is only for this hand-in; it is not published.
     (out / "README.md").write_text(text)
 
 
-def main():
+def zip_folder(folder, zip_path, top="aac-codec-submission"):
+    """Zip every file in `folder` under one top folder name. Returns the zip size in bytes."""
+    zip_path = Path(zip_path)
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(folder.rglob("*")):
+            if f.is_file():
+                z.write(f, f"{top}/{f.relative_to(folder).as_posix()}")
+    return zip_path.stat().st_size
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Make the submission/ folder.")
+    parser.add_argument("--zip", help="also write the folder as this .zip file")
+    args = parser.parse_args(argv)
     if not (ROOT / "report.md").exists():
         raise SystemExit("report.md is missing.")
     if OUT.exists():
@@ -155,6 +172,9 @@ def main():
     write_index(OUT, num_audio)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6
     print(f"Wrote {OUT.relative_to(ROOT)}/ ({size:.0f} MB, {num_audio} audio files)")
+    if args.zip:
+        zsize = zip_folder(OUT, args.zip)
+        print(f"Wrote {args.zip} ({zsize / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

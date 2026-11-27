@@ -28,3 +28,6 @@ docs/audio/*_original.js
 
 # Course hand-in folder (made by scripts/make_submission.py; has audio)
 submission/
+
+# Release zip (uploaded to GitHub Releases; made by scripts/make_release.py)
+release/

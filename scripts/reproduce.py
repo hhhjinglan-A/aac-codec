@@ -21,6 +21,7 @@ its own Python process, so you can also run any step by hand.
   abx_page    scripts/make_abx.py               abx/audio.js (audio for the ABX page)
   demo        scripts/make_demo.py              docs/data/ and docs/audio/ (demo page)
   submission  scripts/make_submission.py        submission/ folder
+  release     scripts/make_release.py           release zip (decoded outputs at 64/96/128 kb/s)
 
 You need:
   - the three EBU SQAM files in audio_raw/ (they are not in git),
@@ -76,6 +77,7 @@ STEPS = [
     ("abx_page", script("make_abx.py"), "abx/audio.js"),
     ("demo", script("make_demo.py"), "docs/data/, docs/audio/"),
     ("submission", script("make_submission.py"), "submission/"),
+    ("release", script("make_release.py"), "release/aac-codec-v1.0-outputs.zip"),
 ]
 STEP_NAMES = [name for name, _, _ in STEPS]
 

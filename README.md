@@ -19,6 +19,8 @@ a difference. The full story is in **[report.md](report.md)**.
 - Report: [`report.md`](report.md)
 - **Live demo: <https://hhhjinglan-a.github.io/aac-codec/>** — listen to the decoded outputs and see the
   spectrum, both masking curves and the bits of every frame (source: [`docs/index.html`](docs/index.html))
+- **Audio outputs (64 / 96 / 128 kb/s, `.bin` + decoded WAV): [download the zip](https://github.com/hhhjinglan-A/aac-codec/releases/download/v1.0/aac-codec-v1.0-outputs.zip)**
+  from [release v1.0](https://github.com/hhhjinglan-A/aac-codec/releases/tag/v1.0)
 - Notes on every module (in Chinese): [`NOTES.md`](NOTES.md)
 
 ## How the codec works
@@ -160,8 +162,23 @@ castanets 48 kb/s 5/10, harpsichord 48 kb/s 7/10. The rule written before the te
 9 of 10 (p < 0.05), so there is no clear evidence that I can hear a difference.
 The test page is `abx/index.html`; the results are in `results/abx.md`.
 
+**Informal listening (not blind, one listener, headphones):** at 64, 96 and 128 kb/s I could
+not hear a difference from the original for any file, or between the two PAMs. At 32 kb/s the
+coding problems are clear (speech: hiss; harpsichord: dull; castanets: dull, soft hits),
+because the high bands get no bits there. Every condition, with file size, actual rate,
+compression ratio and ViSQOL, is in Section 7 of `report.md`.
+
 All tables are in `results/` (`results.md`, `pam_comparison.md`, `conclusion.md`,
 `abx.md`) and all figures are in `figures/`.
+
+## Download the audio outputs
+
+[Release v1.0](https://github.com/hhhjinglan-A/aac-codec/releases/tag/v1.0) has one zip ([`aac-codec-v1.0-outputs.zip`](https://github.com/hhhjinglan-A/aac-codec/releases/download/v1.0/aac-codec-v1.0-outputs.zip), 13 MB) with
+the `.bin` files and the decoded WAVs of my codec, for both PAMs, all three files, at 64,
+96 and 128 kb/s. File names give the source, model, target rate and actual rate, for
+example `speech_improved_64k_actual64.0k.wav`. A table inside lists the size, actual rate,
+compression ratio and ViSQOL of each file. The zip has no original EBU audio. It is made by
+`scripts/make_release.py`.
 
 ## Interactive demo
 
@@ -249,3 +266,4 @@ The full list is in `NOTES.md`.
 | `abx/` | ABX listening test page (`audio.js` not in git) |
 | `audio_raw/`, `audio_in/`, `audio_out/`, `out/` | Audio and codec outputs (not in git) |
 | `submission/` | Course hand-in made by `scripts/make_submission.py` (not in git) |
+| `release/` | Release zip made by `scripts/make_release.py` (not in git; on GitHub Releases) |
